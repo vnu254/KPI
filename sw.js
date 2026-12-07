@@ -7,7 +7,7 @@ const STATIC_ASSETS = [
   './assets/js/api.js',
   './assets/js/app.js',
   './assets/js/kpi-export.js',
-  './pages/kpi-monthly.html'
+  './pages/kpi-monthly.html',
   './pages/directive-advisor.html',
   './assets/js/directive-advisor.js',
   './assets/css/directive-advisor.css',

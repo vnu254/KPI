@@ -8,7 +8,7 @@ const App = {
   currentUser: null,
   groups: [],
   unreadCount: 0,
-  enabledPages: ['dashboard', 'tasks', 'calendar', 'reports', 'notifications', 'users', 'profile', 'settings', 'kpi'],
+  enabledPages: ['dashboard', 'tasks', 'directive', 'calendar', 'reports', 'notifications', 'users', 'profile', 'settings', 'kpi'],
 
   getRootPrefix() {
     return window.location.pathname.includes('/pages/') ? '../' : './';
@@ -146,6 +146,7 @@ const App = {
           <div class="nav-section-label">Điều hành chung</div>
           <a href="${root}dashboard.html" data-page="dashboard" class="nav-item ${activeKey === 'dashboard' ? 'active' : ''}">📊 Bảng điều khiển</a>
           <a href="${root}pages/tasks.html" data-page="tasks" class="nav-item ${activeKey === 'tasks' ? 'active' : ''}">📋 Quản lý Công việc</a>
+          ${isManagerOrAdmin ? `<a href="${root}pages/directive-advisor.html" data-page="directive" class="nav-item ${activeKey === 'directive' ? 'active' : ''}">🧭 Gợi ý Chỉ đạo</a>` : ''}
           <a href="${root}pages/calendar.html" data-page="calendar" class="nav-item ${activeKey === 'calendar' ? 'active' : ''}">📅 Lịch công việc</a>
           <a href="${root}pages/reports.html" data-page="reports" class="nav-item ${activeKey === 'reports' ? 'active' : ''}">📈 Báo cáo & Đánh giá</a>
           <a href="${root}pages/kpi-monthly.html" data-page="kpi" class="nav-item ${activeKey === 'kpi' ? 'active' : ''}">🏅 Đánh giá KPI</a>
@@ -165,7 +166,7 @@ const App = {
             </button>
           ` : ''}
           <div>Tài khoản: <strong style="color:#fff;">${this.escapeHtml(u.Full_Name)}</strong></div>
-          <div>Phiên bản: 9.0 (KPI & Mobile)</div>
+          <div>Phiên bản: 9.2 (KPI & Chỉ đạo)</div>
           <div>Zalo: <strong>${u.Zalo_Linked ? '✅ Đã liên kết' : '⚠️ Chưa liên kết'}</strong></div>
         </div>
       `;
@@ -234,7 +235,7 @@ const App = {
       document.body.appendChild(nav);
     }
 
-    const isMoreActive = ['calendar', 'notifications', 'users', 'profile', 'settings'].includes(activeKey);
+    const isMoreActive = ['directive', 'calendar', 'notifications', 'users', 'profile', 'settings'].includes(activeKey);
     const notifDot = this.unreadCount > 0
       ? `<span class="mbn-dot">${this.unreadCount > 99 ? '99+' : this.unreadCount}</span>`
       : '';

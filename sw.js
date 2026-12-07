@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qlcv-cache-v9';
+const CACHE_NAME = 'qlcv-cache-v10';
 const STATIC_ASSETS = [
   './',
   './login.html',
@@ -8,6 +8,9 @@ const STATIC_ASSETS = [
   './assets/js/app.js',
   './assets/js/kpi-export.js',
   './pages/kpi-monthly.html'
+  './pages/directive-advisor.html',
+  './assets/js/directive-advisor.js',
+  './assets/css/directive-advisor.css',
 ];
 
 // Cài đặt và lưu cache từng tệp tĩnh an toàn (1 tệp lỗi không làm hỏng toàn bộ SW)

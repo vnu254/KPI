@@ -5,7 +5,7 @@
  */
 
 // ===> LINK WEB APP (/exec) CỦA GOOGLE APPS SCRIPT <===
-const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbx09bxlSCu1ysKdIn8soX1oRgbhhroX0NflG7nDqYoQ2pocdhK7VqDtxUx7U0bGHWRD/exec';
+const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbydvNtSEZm6zqM7y9Lb7fl4Vcz8CwLVwOSGDq5YbB3da2RThKwu1wOYd4W-u85jmr4/exec';
 
 const AppConfig = {
   GAS_WEB_APP_URL: localStorage.getItem('CUSTOM_GAS_URL') || DEFAULT_GAS_EXEC_URL,

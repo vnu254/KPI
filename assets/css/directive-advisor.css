@@ -1,0 +1,528 @@
+/**
+ * TỆP: assets/css/directive-advisor.css
+ * CHỨC NĂNG: Giao diện độc lập (tiền tố .da-*) cho trang Phân tích & Gợi ý Nhiệm vụ Chỉ đạo.
+ *            Tối ưu Máy tính (2 cột đối chiếu song song), Điện thoại dọc & Xoay ngang.
+ */
+
+.da-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.da-stat-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-left: 4px solid var(--blue-500);
+  border-radius: 9px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow-sm);
+}
+
+.da-stat-card.da-l1 { border-left-color: #dc2626; }
+.da-stat-card.da-l2 { border-left-color: #d97706; }
+.da-stat-card.da-l3 { border-left-color: #2563eb; }
+.da-stat-card.da-dup { border-left-color: #7c3aed; }
+
+.da-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.da-stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy-800);
+  margin-top: 2px;
+}
+
+.da-dict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.da-dict-pill.da-dict-active {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+/* ==================== THANH CHUYỂN TAB TRÊN DI ĐỘNG ==================== */
+.da-mobile-switcher {
+  display: none;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.da-mobile-switcher button {
+  flex: 1;
+}
+
+/* ==================== BỐ CỤC 2 CỘT ĐỐI CHIẾU SONG SONG ==================== */
+.da-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding-bottom: 86px;
+}
+
+.da-bulk-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--slate-200);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.da-bulk-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ==================== THẺ GỢI Ý CHỈ ĐẠO (3 LỚP) ==================== */
+.da-sug-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.da-sug-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-left: 4px solid var(--blue-500);
+  border-radius: 10px;
+  padding: 12px 14px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.da-sug-card:hover {
+  box-shadow: 0 3px 10px rgba(15, 41, 66, 0.08);
+}
+
+.da-sug-card.da-layer-1 { border-left-color: #dc2626; }
+.da-sug-card.da-layer-2 { border-left-color: #d97706; }
+.da-sug-card.da-layer-3 { border-left-color: #2563eb; }
+
+.da-sug-card.da-is-dup {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.da-sug-card.da-is-dismissed {
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.da-sug-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.da-sug-chk {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  accent-color: var(--blue-600);
+}
+
+.da-sug-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.da-sug-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.da-layer-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.da-layer-tag-1 { background: #fee2e2; color: #b91c1c; }
+.da-layer-tag-2 { background: #fef3c7; color: #b45309; }
+.da-layer-tag-3 { background: #dbeafe; color: #1d4ed8; }
+
+.da-reason-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--slate-700);
+  background: var(--slate-100);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.da-sched-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.da-sched-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.da-sug-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--navy-800);
+  line-height: 1.38;
+  word-break: break-word;
+  margin-bottom: 6px;
+}
+
+.da-sug-subline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--slate-700);
+}
+
+.da-sug-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.da-btn-dismiss {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.da-btn-dismiss:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+/* Cảnh báo đối chiếu trùng lặp ngay trên thẻ */
+.da-dup-banner {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.da-kw-chip {
+  display: inline-block;
+  background: rgba(180, 83, 9, 0.14);
+  color: #78350f;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+/* Danh sách việc nguồn của cấp dưới */
+.da-source-box {
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px dashed var(--slate-300);
+  font-size: 12px;
+  color: var(--slate-700);
+}
+
+.da-source-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  flex-wrap: wrap;
+}
+
+/* ==================== FORM CHỈNH SỬA MỞ RỘNG TRONG THẺ ==================== */
+.da-edit-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--slate-200);
+}
+
+.da-edit-section-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--navy-700);
+  letter-spacing: 0.3px;
+  margin: 10px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--slate-200);
+}
+
+.da-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.da-field label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin-bottom: 3px;
+}
+
+.da-field input,
+.da-field select,
+.da-field textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-family: inherit;
+  background: #fff;
+}
+
+.da-field input:focus,
+.da-field select:focus,
+.da-field textarea:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+/* ==================== CỘT PHẢI: ĐỐI CHIẾU NHIỆM VỤ SẴN CÓ CỦA CHỈ HUY ==================== */
+.da-ref-panel {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100dvh - 160px);
+  display: flex;
+  flex-direction: column;
+}
+
+.da-ref-subtabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.da-ref-scroll {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 220px;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.da-cmd-item {
+  border: 1px solid var(--slate-200);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+  background: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.da-cmd-item.da-cmd-done {
+  background: #f8fafc;
+  opacity: 0.78;
+}
+
+.da-cmd-item.da-highlight-match {
+  border: 2px solid #f59e0b !important;
+  background: #fef9c3 !important;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+}
+
+.da-cmd-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy-800);
+  line-height: 1.35;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.da-cmd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--slate-500);
+  align-items: center;
+}
+
+/* ==================== THANH LƯU HÀNG LOẠT GHIM CỐ ĐỊNH DƯỚI ĐÁY ==================== */
+.da-sticky-footer {
+  position: fixed;
+  left: 260px;
+  right: 0;
+  bottom: 0;
+  z-index: 88;
+  background: #ffffff;
+  border-top: 2px solid var(--blue-600);
+  box-shadow: 0 -4px 18px rgba(15, 41, 66, 0.14);
+  padding: 10px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.da-footer-checks {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.da-footer-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* ==================== RESPONSIVE: TABLET & ĐIỆN THOẠI (DỌC + XOAY NGANG) ==================== */
+@media (max-width: 1080px) {
+  .da-mobile-switcher {
+    display: flex;
+  }
+  .da-workspace {
+    grid-template-columns: 1fr;
+  }
+  .da-panel-left,
+  .da-panel-right {
+    display: none;
+  }
+  .da-panel-left.da-panel-active,
+  .da-panel-right.da-panel-active {
+    display: block;
+  }
+  .da-ref-panel {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .da-sticky-footer {
+    left: 0;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px;
+  }
+  .da-workspace {
+    padding-bottom: 130px;
+  }
+  .da-field input,
+  .da-field select,
+  .da-field textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .da-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .da-sug-head {
+    flex-wrap: wrap;
+  }
+  .da-sug-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .da-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .da-sticky-footer {
+    left: 0;
+    bottom: 0;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) 12px;
+  }
+  .da-workspace {
+    padding-bottom: 72px;
+  }
+  .da-stat-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .da-stat-card {
+    padding: 6px 8px;
+  }
+  .da-stat-value {
+    font-size: 16px;
+  }
+  .da-edit-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

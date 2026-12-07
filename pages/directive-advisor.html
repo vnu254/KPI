@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#0f2942">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
+  <title>Phân tích Việc Cấp dưới & Gợi ý Nhiệm vụ Chỉ đạo</title>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261121">
+  <link rel="stylesheet" href="../assets/css/directive-advisor.css?v=20261121">
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrapper">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content-container">
+
+        <!-- THỐNG KÊ NHANH -->
+        <div class="da-stat-grid">
+          <div class="da-stat-card">
+            <div class="da-stat-label">Việc cấp dưới đang mở</div>
+            <div class="da-stat-value" id="da-st-scanned">0</div>
+          </div>
+          <div class="da-stat-card da-l1">
+            <div class="da-stat-label">Lớp 1: Đôn đốc / Gấp</div>
+            <div class="da-stat-value" id="da-st-l1" style="color:#dc2626;">0</div>
+          </div>
+          <div class="da-stat-card da-l2">
+            <div class="da-stat-label">Lớp 2: Thẩm định / Duyệt</div>
+            <div class="da-stat-value" id="da-st-l2" style="color:#d97706;">0</div>
+          </div>
+          <div class="da-stat-card da-l3">
+            <div class="da-stat-label">Lớp 3: Gom cụm chỉ đạo</div>
+            <div class="da-stat-value" id="da-st-l3" style="color:#1d4ed8;">0</div>
+          </div>
+          <div class="da-stat-card da-dup">
+            <div class="da-stat-label">Nghi trùng việc sẵn có</div>
+            <div class="da-stat-value" id="da-st-dup" style="color:#7c3aed;">0</div>
+          </div>
+        </div>
+
+        <!-- BỘ LỌC PHÂN TÍCH & CHẾ ĐỘ -->
+        <div class="card" style="padding:14px 16px; margin-bottom:14px;">
+          <div class="card-header" style="margin-bottom:10px; padding-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="card-title">🧭 Bộ lọc Phân tích Việc Cấp dưới (Xử lý 100% nội bộ)</div>
+              <span id="da-dict-status" class="da-dict-pill">Đang tải từ điển...</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-restore-dismissed" style="display:none;" onclick="restoreDismissedSuggestions()">
+                👁️ Hiện lại <span id="cnt-dismissed">0</span> gợi ý đã ẩn
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-reload-context" onclick="loadAdvisorContext()">
+                🔄 Quét lại dữ liệu mới nhất
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Cán bộ cấp dưới</label>
+              <select id="da-flt-sub" class="form-control" onchange="runAnalysis()">
+                <option value="ALL">Tất cả cấp dưới trực thuộc</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Bộ phận / Đơn vị</label>
+              <select id="da-flt-group" class="form-control" onchange="runAnalysis()">
+                <option value="ALL">Tất cả bộ phận</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Phạm vi hạn hoàn thành</label>
+              <select id="da-flt-scope" class="form-control" onchange="runAnalysis()">
+                <option value="7D">7 ngày tới (+ Quá hạn)</option>
+                <option value="30D" selected>30 ngày tới (+ Quá hạn)</option>
+                <option value="ALL">Tất cả việc chưa xong</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Chế độ phân tích</label>
+              <select id="da-flt-mode" class="form-control" onchange="runAnalysis()">
+                <option value="SMART" selected>Thông minh (3 lớp + Gom cụm mờ)</option>
+                <option value="CLUSTER_ONLY">Chỉ gom cụm theo mảng nội dung</option>
+                <option value="FOCUS_EACH">Bám sát từng việc trọng tâm</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- THANH CHUYỂN TAB RIÊNG CHO ĐIỆN THOẠI / TABLET NHỎ -->
+        <div class="da-mobile-switcher">
+          <button type="button" class="btn btn-primary btn-sm" id="da-mob-tab-left" onclick="switchMobilePanel('LEFT')">
+            ✨ Gợi ý chỉ đạo (<span id="da-mob-cnt-sug">0</span>)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="da-mob-tab-right" onclick="switchMobilePanel('RIGHT')">
+            📋 Việc sẵn có của Tôi (<span id="da-mob-cnt-cmd">0</span>)
+          </button>
+        </div>
+
+        <!-- KHÔNG GIAN LÀM VIỆC 2 CỘT: TRÁI (GỢI Ý) | PHẢI (ĐỐI CHIẾU VIỆC CHỈ HUY) -->
+        <div class="da-workspace">
+
+          <!-- CỘT TRÁI: DANH SÁCH GỢI Ý CHỈ ĐẠO -->
+          <div class="da-panel-left da-panel-active" id="da-panel-left">
+            <div class="card" style="margin-bottom:0;">
+              <div class="da-bulk-bar">
+                <div class="da-bulk-group">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="bulkSelectSuggestions('ALL')">☑️ Chọn tất cả</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="bulkSelectSuggestions('UNIQUE')">✅ Chỉ chọn mục không trùng</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="bulkSelectSuggestions('NONE')">⬜ Bỏ chọn hết</button>
+                </div>
+                <div class="da-bulk-group">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-expand-all" onclick="toggleExpandAllCards()">📂 Mở rộng tất cả để sửa</button>
+                </div>
+              </div>
+
+              <div id="da-sug-list" class="da-sug-list">
+                <div style="text-align:center;padding:30px;color:#64748b;">Đang tải dữ liệu nhiệm vụ cấp dưới...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CỘT PHẢI: ĐỐI CHIẾU TOÀN DIỆN NHIỆM VỤ & CHUỖI ĐỊNH KỲ CỦA CHỈ HUY -->
+          <div class="da-panel-right" id="da-panel-right">
+            <div class="card da-ref-panel" style="margin-bottom:0;">
+              <div class="card-header" style="margin-bottom:10px; padding-bottom:8px;">
+                <div>
+                  <div class="card-title">🔍 Đối chiếu Dữ liệu của Chỉ huy</div>
+                  <small style="color:var(--slate-500);">So sánh trực tiếp để tránh tạo trùng nhiệm vụ & quá tải lịch</small>
+                </div>
+              </div>
+
+              <div class="da-ref-subtabs">
+                <button type="button" class="btn btn-primary btn-sm" id="ref-tab-tasks" onclick="switchRefSubTab('TASKS')">
+                  Nhiệm vụ (<span id="ref-cnt-tasks">0</span>)
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="ref-tab-rec" onclick="switchRefSubTab('RECURRING')">
+                  Định kỳ (<span id="ref-cnt-rec">0</span>)
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="ref-tab-hol" onclick="switchRefSubTab('HOLIDAYS')">
+                  Ngày lễ (<span id="ref-cnt-hol">0</span>)
+                </button>
+              </div>
+
+              <!-- Bộ lọc nhanh của cột phải -->
+              <div id="ref-filter-bar" style="display:flex; gap:6px; margin-bottom:10px;">
+                <input type="text" id="da-cmd-search" class="form-control" style="padding:6px 8px; font-size:12.5px;" placeholder="Tìm việc của tôi theo tên, mã, sản phẩm KPI..." oninput="renderCommanderPanel()">
+                <select id="da-cmd-status" class="form-control" style="width:125px; padding:6px; font-size:12.5px;" onchange="renderCommanderPanel()">
+                  <option value="OPEN">Đang mở</option>
+                  <option value="ALL">Tất cả</option>
+                  <option value="COMPLETED">Đã xong</option>
+                </select>
+              </div>
+
+              <div id="da-ref-scroll" class="da-ref-scroll">
+                <div style="text-align:center;padding:24px;color:#64748b;">Đang tải danh sách đối chiếu...</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- THANH LƯU HÀNG LOẠT CỐ ĐỊNH DƯỚI ĐÁY -->
+  <div class="da-sticky-footer">
+    <div class="da-footer-checks">
+      <span>Đã chọn: <strong id="da-selected-count" style="color:var(--blue-600); font-size:15px;">0</strong> gợi ý</span>
+      <label title="Bật nếu muốn tự tạo sự kiện trên Google Calendar cho các nhiệm vụ chỉ đạo mới">
+        <input type="checkbox" id="chk-da-calendar"> Tạo sự kiện Calendar
+      </label>
+      <label title="Bật nếu muốn nhận 1 tin nhắn Zalo Bot tổng hợp các nhiệm vụ vừa thêm (chống spam từng việc)">
+        <input type="checkbox" id="chk-da-zalo"> Gửi 1 tin Zalo tổng hợp
+      </label>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="./tasks.html" class="btn btn-outline btn-sm">📋 Về DS Công việc</a>
+      <button type="button" class="btn btn-primary" id="btn-da-save-batch" onclick="saveSelectedBatch()">
+        💾 Thêm nhiệm vụ chỉ đạo đã chọn
+      </button>
+    </div>
+  </div>
+
+  <!-- GỢI Ý TỰ ĐỘNG CHO CÁC CỘT DANH MỤC SẢN PHẨM KPI -->
+  <datalist id="dl-submit-level"></datalist>
+  <datalist id="dl-product-name"></datalist>
+  <datalist id="dl-complexity"></datalist>
+  <datalist id="dl-progress-text"></datalist>
+
+  <script src="../assets/js/api.js?v=20261121"></script>
+  <script src="../assets/js/app.js?v=20261121"></script>
+  <script src="../assets/js/tasks.js?v=20261121"></script>
+  <script src="../assets/js/directive-advisor.js?v=20261121"></script>
+  <script>
+    let advisorContext = null;
+    let currentSuggestions = [];
+    let currentRefSubTab = 'TASKS';
+    let highlightedTargetId = '';
+    let highlightedKeywords = [];
+    let allExpanded = false;
+    let isSavingBatch = false;
+
+    const STATUS_LABELS = {
+      PENDING: 'Chưa tiếp nhận',
+      ACCEPTED: 'Đã tiếp nhận',
+      IN_PROGRESS: 'Đang thực hiện',
+      WAITING_REPORT: 'Chờ báo cáo',
+      REPORTED: 'Đã báo cáo',
+      WAITING_CONFIRM: 'Chờ xác nhận',
+      COMPLETED: 'Hoàn thành',
+      OVERDUE: 'Quá hạn',
+      PAUSED: 'Tạm dừng',
+      CANCELLED: 'Đã hủy'
+    };
+
+    const PRIO_BADGES = {
+      URGENT: '<span class="status-badge" style="background:#fee2e2;color:#b91c1c;">🔥 Khẩn cấp</span>',
+      HIGH: '<span class="status-badge" style="background:#ffedd5;color:#c2410c;">⬆️ Cao</span>',
+      MEDIUM: '<span class="status-badge" style="background:#dbeafe;color:#1d4ed8;">➖ Trung bình</span>',
+      LOW: '<span class="status-badge" style="background:#f1f5f9;color:#475569;">⬇️ Thấp</span>'
+    };
+
+    const FREQ_LABELS = {
+      NONE: 'Không lặp (1 lần)',
+      DAILY: 'Hàng ngày',
+      WEEKLY: 'Hàng tuần',
+      MONTHLY: 'Hàng tháng',
+      YEARLY: 'Hàng năm'
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await App.initProtectedPage('directive', 'Phân tích & Gợi ý Nhiệm vụ Chỉ đạo');
+      if (!user) return;
+
+      if (user.Role !== 'SUPER_ADMIN' && user.Role !== 'MANAGER') {
+        App.toast('Chức năng này chỉ dành cho tài khoản Quản lý / Chỉ huy.', 'error');
+        window.location.href = '../dashboard.html';
+        return;
+      }
+
+      await loadAdvisorContext();
+    });
+
+    async function loadAdvisorContext() {
+      const btn = document.getElementById('btn-reload-context');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang quét dữ liệu...';
+      }
+
+      try {
+        const res = await ApiClient.call('directive.getContext', {}, { timeoutMs: 60000 });
+        if (!res.success) {
+          App.toast(res.message, 'error');
+          return;
+        }
+
+        advisorContext = res.data;
+        populateFiltersAndDatalists();
+        updateDictStatusBadge();
+        runAnalysis();
+        renderCommanderPanel();
+      } catch (err) {
+        App.toast('Lỗi tải dữ liệu phân tích: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Quét lại dữ liệu mới nhất';
+        }
+      }
+    }
+
+    function updateDictStatusBadge() {
+      const el = document.getElementById('da-dict-status');
+      if (!el || !advisorContext) return;
+      const d = advisorContext.dictionary || {};
+      if (d.sheetExists) {
+        const totalRules = (d.synonyms || []).length + (d.verbRules || []).length + (d.kpiRules || []).length + (d.stopWords || []).length;
+        el.className = 'da-dict-pill da-dict-active';
+        el.textContent = `📖 Từ điển TuDienChiDao: ${totalRules} quy tắc + mặc định`;
+      } else {
+        el.className = 'da-dict-pill';
+        el.textContent = '📖 Đang dùng Từ điển chỉ đạo mặc định (Nội bộ)';
+      }
+    }
+
+    function populateFiltersAndDatalists() {
+      if (!advisorContext) return;
+
+      // Bộ lọc cấp dưới
+      const selSub = document.getElementById('da-flt-sub');
+      const prevSub = selSub.value || 'ALL';
+      selSub.innerHTML = '<option value="ALL">Tất cả cấp dưới trực thuộc (' + (advisorContext.subordinates || []).length + ')</option>' +
+        (advisorContext.subordinates || []).map(u =>
+          `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.Position || u.Group_Name)})</option>`
+        ).join('');
+      if ([...selSub.options].some(o => o.value === prevSub)) selSub.value = prevSub;
+
+      // Bộ lọc bộ phận
+      const selGrp = document.getElementById('da-flt-group');
+      const prevGrp = selGrp.value || 'ALL';
+      selGrp.innerHTML = '<option value="ALL">Tất cả bộ phận</option>' +
+        (advisorContext.groups || []).map(g =>
+          `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Name)}</option>`
+        ).join('');
+      if ([...selGrp.options].some(o => o.value === prevGrp)) selGrp.value = prevGrp;
+
+      // Nạp Datalist cho các cột Danh mục Sản phẩm KPI từ lịch sử của Chỉ huy
+      const p = advisorContext.kpiCatalogPresets || {};
+      const fillDl = (id, list, defaults) => {
+        const dl = document.getElementById(id);
+        if (!dl) return;
+        const merged = [...new Set((list || []).concat(defaults || []))].filter(Boolean);
+        dl.innerHTML = merged.map(v => `<option value="${App.escapeHtml(v)}">`).join('');
+      };
+
+      fillDl('dl-submit-level', p.submitLevels, [
+        'Đảng ủy / Chỉ huy Trung đoàn', 'Chủ nhiệm HC-KT', 'Ban Hậu cần - Kỹ thuật', 'Sư đoàn / Cấp trên'
+      ]);
+      fillDl('dl-product-name', p.productNames, [
+        'Biên bản kiểm tra, chỉ đạo', 'Kế hoạch / Phương án đã phê duyệt', 'Báo cáo tổng hợp đã duyệt ký', 'Kết quả đôn đốc, tháo gỡ vướng mắc'
+      ]);
+      fillDl('dl-complexity', p.complexityScopes, [
+        'Quan trọng, phạm vi toàn đơn vị', 'Thường xuyên, theo kế hoạch tháng', 'Khẩn trương, trực tiếp đôn đốc và tháo gỡ', 'Chuyên môn cao, bảo đảm an toàn tuyệt đối'
+      ]);
+      fillDl('dl-progress-text', p.progressPlanTexts, [
+        'Trong tháng', 'Hàng tuần', 'Hàng ngày', 'Khẩn / Xử lý ngay', 'Cuối tháng'
+      ]);
+    }
+
+    function runAnalysis() {
+      if (!advisorContext) return;
+
+      const res = DirectiveAdvisor.generateSuggestions(advisorContext, {
+        subordinateId: document.getElementById('da-flt-sub').value,
+        groupId: document.getElementById('da-flt-group').value,
+        dateScope: document.getElementById('da-flt-scope').value,
+        mode: document.getElementById('da-flt-mode').value,
+        showDismissed: false
+      });
+
+      currentSuggestions = res.suggestions || [];
+      allExpanded = false;
+      document.getElementById('btn-toggle-expand-all').textContent = '📂 Mở rộng tất cả để sửa';
+
+      // Cập nhật số liệu thống kê
+      const st = res.stats || {};
+      document.getElementById('da-st-scanned').textContent = st.scannedSubTasks || 0;
+      document.getElementById('da-st-l1').textContent = st.layer1Count || 0;
+      document.getElementById('da-st-l2').textContent = st.layer2Count || 0;
+      document.getElementById('da-st-l3').textContent = st.layer3Count || 0;
+      document.getElementById('da-st-dup').textContent = st.duplicateCount || 0;
+      document.getElementById('da-mob-cnt-sug').textContent = currentSuggestions.length;
+
+      const btnRestore = document.getElementById('btn-restore-dismissed');
+      if (res.dismissedHiddenCount > 0) {
+        document.getElementById('cnt-dismissed').textContent = res.dismissedHiddenCount;
+        btnRestore.style.display = 'inline-flex';
+      } else {
+        btnRestore.style.display = 'none';
+      }
+
+      renderSuggestionsList();
+      updateSelectedCounter();
+    }
+
+    function buildScheduleBadgesHtml(s, idx) {
+      const parts = [];
+      if (s.shiftedFromHoliday) {
+        parts.push(`<span class="da-sched-info" title="Hạn gốc ${DirectiveAdvisor.formatVnDate(s.originalDueDate)} rơi vào ngày lễ nên đã tự lùi sang ngày làm việc liền trước">🎌 Đã tránh ngày lễ</span>`);
+      }
+      if (s.scheduleCheck && s.scheduleCheck.holidayHit) {
+        const holName = s.scheduleCheck.holidayHit.Holiday_Name || 'Ngày nghỉ lễ';
+        parts.push(`<span class="da-sched-warn">⚠️ Trùng lễ: ${App.escapeHtml(holName)} <button type="button" style="border:none;background:#9a3412;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;cursor:pointer;margin-left:3px;" onclick="shiftSuggestionOffHoliday(${idx})">Dời ngày</button></span>`);
+      }
+      if (s.scheduleCheck && s.scheduleCheck.isBusyDay) {
+        parts.push(`<span class="da-sched-warn" title="Ngày ${DirectiveAdvisor.formatVnDate(s.dueDate)} bạn đã có ${s.scheduleCheck.sameDayCount} nhiệm vụ đến hạn">📅 Ngày bận (${s.scheduleCheck.sameDayCount} việc)</span>`);
+      }
+      return parts.join(' ');
+    }
+
+    function buildDuplicateBannerHtml(s, idx) {
+      const d = s.duplicateInfo;
+      if (!d || !d.isDuplicate) return '';
+
+      const kwHtml = (d.matchedKeywords || []).slice(0, 6).map(k => `<span class="da-kw-chip">${App.escapeHtml(k)}</span>`).join('');
+      const targetId = d.matchedTask
+        ? d.matchedTask.Task_ID
+        : (d.matchedRecurring ? d.matchedRecurring.Recurring_ID : '');
+      const targetType = d.matchedRecurring ? 'RECURRING' : 'TASKS';
+
+      return `
+        <div class="da-dup-banner">
+          <div>
+            <div><strong>⚠️ ${App.escapeHtml(d.reason)}</strong></div>
+            ${kwHtml ? `<div style="margin-top:3px;">Từ khóa khớp: ${kwHtml}</div>` : ''}
+          </div>
+          ${targetId ? `<button type="button" class="btn btn-outline btn-sm" style="background:#fff;border-color:#d97706;color:#92400e;" onclick="compareWithCommanderItem('${App.escapeHtml(targetType)}','${App.escapeHtml(targetId)}', ${idx})">🔎 So sánh việc gốc</button>` : ''}
+        </div>
+      `;
+    }
+
+    function renderSuggestionsList() {
+      const box = document.getElementById('da-sug-list');
+      if (!currentSuggestions.length) {
+        box.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:#64748b;">
+            <div style="font-size:28px; margin-bottom:6px;">✅</div>
+            <strong>Không có gợi ý chỉ đạo mới nào trong phạm vi lọc hiện tại.</strong>
+            <div style="font-size:12.5px; margin-top:4px;">Hãy thử mở rộng phạm vi thời gian sang "Tất cả việc chưa xong" hoặc kiểm tra danh sách gợi ý đã ẩn.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const groupOptionsHtml = (advisorContext.groups || []).map(g =>
+        `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Name)}</option>`
+      ).join('');
+
+      box.innerHTML = currentSuggestions.map((s, idx) => {
+        const isDup = Boolean(s.duplicateInfo && s.duplicateInfo.isDuplicate);
+        const cardClasses = [
+          'da-sug-card',
+          `da-layer-${s.layer}`,
+          isDup ? 'da-is-dup' : '',
+          s.isDismissed ? 'da-is-dismissed' : ''
+        ].filter(Boolean).join(' ');
+
+        const sourceHtml = (s.sourceTasks || []).map(t => `
+          <div class="da-source-item">
+            <span>• <strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong>: ${App.escapeHtml(t.Title)}</span>
+            <span style="white-space:nowrap;color:#64748b;">${App.escapeHtml(t.Task_ID)} • Hạn ${DirectiveAdvisor.formatVnDate(t.Due_Date)} • ${t.Progress}%</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="${cardClasses}" id="da-card-${idx}">
+            <div class="da-sug-head">
+              <input type="checkbox" class="da-sug-chk" id="da-chk-${idx}" ${s.selected ? 'checked' : ''} onchange="toggleSuggestionSelect(${idx}, this.checked)">
+              <div class="da-sug-main">
+                <div class="da-sug-meta-row">
+                  <span class="da-layer-tag da-layer-tag-${s.layer}">${App.escapeHtml(s.layerLabel)}</span>
+                  <span class="da-reason-tag">${App.escapeHtml(s.reasonBadge)}</span>
+                  ${PRIO_BADGES[s.priority] || ''}
+                  <span id="da-sched-wrap-${idx}">${buildScheduleBadgesHtml(s, idx)}</span>
+                </div>
+                <div class="da-sug-title" id="da-title-preview-${idx}">${App.escapeHtml(s.title)}</div>
+                <div class="da-sug-subline">
+                  <span>📅 Hạn đề xuất: <strong id="da-due-preview-${idx}">${DirectiveAdvisor.formatVnDate(s.dueDate)}</strong> (${App.escapeHtml(s.dueTime)})</span>
+                  <span>📦 Sản phẩm KPI: <strong id="da-prod-preview-${idx}">${App.escapeHtml(s.productName || '—')}</strong></span>
+                  ${s.frequencyType !== 'NONE' ? `<span style="color:#6d28d9;font-weight:700;">🔁 Lặp ${App.escapeHtml(FREQ_LABELS[s.frequencyType] || s.frequencyType)}</span>` : ''}
+                </div>
+              </div>
+              <div class="da-sug-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="da-btn-exp-${idx}" onclick="toggleCardExpand(${idx})">
+                  ${s.expanded ? '🔼 Thu gọn' : '✏️ Sửa & KPI'}
+                </button>
+                <button type="button" class="da-btn-dismiss" title="Ẩn / bỏ qua gợi ý này" onclick="dismissCard(${idx})">×</button>
+              </div>
+            </div>
+
+            <div id="da-dup-wrap-${idx}">${buildDuplicateBannerHtml(s, idx)}</div>
+
+            <div class="da-source-box">
+              <div style="font-weight:700;color:var(--navy-800);margin-bottom:3px;">📌 Nguồn cấp dưới (${s.sourceTasks.length} đầu việc):</div>
+              ${sourceHtml}
+            </div>
+
+            <!-- KHU VỰC CHỈNH SỬA ĐẦY ĐỦ (MẶC ĐỊNH THU GỌN ĐỂ TỐI ƯU MOBILE) -->
+            <div class="da-edit-body" id="da-edit-body-${idx}" style="display:${s.expanded ? 'block' : 'none'};">
+              <div class="da-edit-section-title">1. Thông tin Nhiệm vụ, Thời gian & Chu kỳ lặp</div>
+              <div class="da-field" style="margin-bottom:8px;">
+                <label>Tên nhiệm vụ chỉ đạo *</label>
+                <input type="text" value="${App.escapeHtml(s.title)}" oninput="updateSugField(${idx}, 'title', this.value, true)">
+              </div>
+              <div class="da-edit-grid">
+                <div class="da-field">
+                  <label>Ngày bắt đầu</label>
+                  <input type="date" value="${App.escapeHtml(s.startDate)}" oninput="updateSugField(${idx}, 'startDate', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Hạn hoàn thành *</label>
+                  <input type="date" id="da-in-due-${idx}" value="${App.escapeHtml(s.dueDate)}" oninput="updateSugField(${idx}, 'dueDate', this.value, true)">
+                </div>
+                <div class="da-field">
+                  <label>Giờ hạn</label>
+                  <input type="time" value="${App.escapeHtml(s.dueTime)}" oninput="updateSugField(${idx}, 'dueTime', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Mức ưu tiên</label>
+                  <select onchange="updateSugField(${idx}, 'priority', this.value)">
+                    <option value="URGENT" ${s.priority === 'URGENT' ? 'selected' : ''}>Khẩn cấp</option>
+                    <option value="HIGH" ${s.priority === 'HIGH' ? 'selected' : ''}>Cao</option>
+                    <option value="MEDIUM" ${s.priority === 'MEDIUM' ? 'selected' : ''}>Trung bình</option>
+                    <option value="LOW" ${s.priority === 'LOW' ? 'selected' : ''}>Thấp</option>
+                  </select>
+                </div>
+                <div class="da-field">
+                  <label>Tính chất</label>
+                  <select onchange="updateSugField(${idx}, 'taskNature', this.value)">
+                    <option value="REGULAR" ${s.taskNature === 'REGULAR' ? 'selected' : ''}>Thường xuyên</option>
+                    <option value="ADHOC" ${s.taskNature === 'ADHOC' ? 'selected' : ''}>Đột xuất</option>
+                    <option value="PERIODIC" ${s.taskNature === 'PERIODIC' ? 'selected' : ''}>Định kỳ</option>
+                  </select>
+                </div>
+                <div class="da-field">
+                  <label>Chu kỳ lặp lại</label>
+                  <select onchange="handleSugFreqChange(${idx}, this.value)">
+                    <option value="NONE" ${s.frequencyType === 'NONE' ? 'selected' : ''}>Không lặp (1 lần)</option>
+                    <option value="DAILY" ${s.frequencyType === 'DAILY' ? 'selected' : ''}>🔁 Hàng ngày</option>
+                    <option value="WEEKLY" ${s.frequencyType === 'WEEKLY' ? 'selected' : ''}>🔁 Hàng tuần</option>
+                    <option value="MONTHLY" ${s.frequencyType === 'MONTHLY' ? 'selected' : ''}>🔁 Hàng tháng</option>
+                    <option value="YEARLY" ${s.frequencyType === 'YEARLY' ? 'selected' : ''}>🔁 Hàng năm</option>
+                  </select>
+                </div>
+                <div class="da-field" id="da-rep-end-wrap-${idx}" style="display:${s.frequencyType !== 'NONE' ? 'block' : 'none'};">
+                  <label>Lặp đến ngày</label>
+                  <input type="date" value="${App.escapeHtml(s.repeatEndDate || '')}" oninput="updateSugField(${idx}, 'repeatEndDate', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Đơn vị / Bộ phận</label>
+                  <select onchange="updateSugField(${idx}, 'groupId', this.value)">
+                    ${groupOptionsHtml.replace(`value="${App.escapeHtml(s.groupId)}"`, `value="${App.escapeHtml(s.groupId)}" selected`)}
+                  </select>
+                </div>
+              </div>
+
+              <div class="da-edit-section-title">2. Thông số Danh mục Sản phẩm KPI (Đồng bộ Mẫu 1 & Mẫu 2)</div>
+              <div class="da-edit-grid">
+                <div class="da-field">
+                  <label>Sản phẩm KPI</label>
+                  <input type="text" list="dl-product-name" value="${App.escapeHtml(s.productName)}" oninput="updateSugField(${idx}, 'productName', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Cấp trình</label>
+                  <input type="text" list="dl-submit-level" value="${App.escapeHtml(s.submitLevel)}" oninput="updateSugField(${idx}, 'submitLevel', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Độ khó, phức tạp; phạm vi</label>
+                  <input type="text" list="dl-complexity" value="${App.escapeHtml(s.complexityScope)}" oninput="updateSugField(${idx}, 'complexityScope', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Tiến độ kế hoạch</label>
+                  <input type="text" list="dl-progress-text" value="${App.escapeHtml(s.progressPlanText)}" oninput="updateSugField(${idx}, 'progressPlanText', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Số lượng kế hoạch</label>
+                  <input type="number" step="0.25" min="0.25" value="${s.planQuantity}" oninput="updateSugField(${idx}, 'planQuantity', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Điểm chấm CV</label>
+                  <input type="number" step="5" min="0" value="${s.taskBaseScore}" oninput="updateSugField(${idx}, 'taskBaseScore', this.value)">
+                </div>
+                <div class="da-field">
+                  <label>Hệ số quy đổi</label>
+                  <input type="number" step="0.1" min="0.1" value="${s.conversionCoeff}" oninput="updateSugField(${idx}, 'conversionCoeff', this.value)">
+                </div>
+              </div>
+
+              <div class="da-edit-grid" style="margin-top:8px;">
+                <div class="da-field">
+                  <label>Nội dung mô tả chi tiết</label>
+                  <textarea rows="2" oninput="updateSugField(${idx}, 'description', this.value)">${App.escapeHtml(s.description)}</textarea>
+                </div>
+                <div class="da-field">
+                  <label>Ghi chú (Giữ thẻ [REF:...] để tự theo dõi tiến độ cấp dưới)</label>
+                  <textarea rows="2" oninput="updateSugField(${idx}, 'notes', this.value)">${App.escapeHtml(s.notes)}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+     * TƯƠNG TÁC CHỈNH SỬA, KIỂM TRA TRÙNG TỨC THÌ & DỜI NGÀY LỄ
+     * ===================================================================== */
+    function updateSugField(idx, field, val, shouldRecheck = false) {
+      const s = currentSuggestions[idx];
+      if (!s) return;
+      s[field] = val;
+
+      if (field === 'title') {
+        const el = document.getElementById(`da-title-preview-${idx}`);
+        if (el) el.textContent = val || '(Chưa nhập tiêu đề)';
+      } else if (field === 'dueDate') {
+        s.shiftedFromHoliday = false;
+        const el = document.getElementById(`da-due-preview-${idx}`);
+        if (el) el.textContent = DirectiveAdvisor.formatVnDate(val);
+      } else if (field === 'productName') {
+        const el = document.getElementById(`da-prod-preview-${idx}`);
+        if (el) el.textContent = val || '—';
+      }
+
+      if (shouldRecheck && advisorContext) {
+        DirectiveAdvisor.recheckSingleSuggestion(s, advisorContext);
+        const dupWrap = document.getElementById(`da-dup-wrap-${idx}`);
+        if (dupWrap) dupWrap.innerHTML = buildDuplicateBannerHtml(s, idx);
+        const schedWrap = document.getElementById(`da-sched-wrap-${idx}`);
+        if (schedWrap) schedWrap.innerHTML = buildScheduleBadgesHtml(s, idx);
+        const card = document.getElementById(`da-card-${idx}`);
+        if (card) card.classList.toggle('da-is-dup', Boolean(s.duplicateInfo && s.duplicateInfo.isDuplicate));
+        document.getElementById('da-st-dup').textContent = currentSuggestions.filter(x => x.duplicateInfo && x.duplicateInfo.isDuplicate).length;
+      }
+    }
+
+    function handleSugFreqChange(idx, freq) {
+      const s = currentSuggestions[idx];
+      if (!s) return;
+      s.frequencyType = freq;
+      if (freq !== 'NONE') {
+        s.taskNature = 'PERIODIC';
+      }
+      const wrap = document.getElementById(`da-rep-end-wrap-${idx}`);
+      if (wrap) wrap.style.display = freq !== 'NONE' ? 'block' : 'none';
+    }
+
+    function shiftSuggestionOffHoliday(idx) {
+      const s = currentSuggestions[idx];
+      if (!s || !advisorContext) return;
+      const safe = DirectiveAdvisor.shiftToPrevWorkday(s.dueDate, advisorContext.holidays || [], advisorContext.serverDate);
+      s.dueDate = safe;
+      const inp = document.getElementById(`da-in-due-${idx}`);
+      if (inp) inp.value = safe;
+      updateSugField(idx, 'dueDate', safe, true);
+      App.toast(`Đã dời hạn sang ngày làm việc ${DirectiveAdvisor.formatVnDate(safe)}.`, 'success');
+    }
+
+    function toggleSuggestionSelect(idx, checked) {
+      if (!currentSuggestions[idx]) return;
+      currentSuggestions[idx].selected = checked;
+      updateSelectedCounter();
+    }
+
+    function toggleCardExpand(idx) {
+      const s = currentSuggestions[idx];
+      if (!s) return;
+      s.expanded = !s.expanded;
+      const body = document.getElementById(`da-edit-body-${idx}`);
+      const btn = document.getElementById(`da-btn-exp-${idx}`);
+      if (body) body.style.display = s.expanded ? 'block' : 'none';
+      if (btn) btn.textContent = s.expanded ? '🔼 Thu gọn' : '✏️ Sửa & KPI';
+    }
+
+    function toggleExpandAllCards() {
+      allExpanded = !allExpanded;
+      currentSuggestions.forEach((s, idx) => {
+        s.expanded = allExpanded;
+        const body = document.getElementById(`da-edit-body-${idx}`);
+        const btn = document.getElementById(`da-btn-exp-${idx}`);
+        if (body) body.style.display = allExpanded ? 'block' : 'none';
+        if (btn) btn.textContent = allExpanded ? '🔼 Thu gọn' : '✏️ Sửa & KPI';
+      });
+      document.getElementById('btn-toggle-expand-all').textContent = allExpanded ? '📁 Thu gọn tất cả' : '📂 Mở rộng tất cả để sửa';
+    }
+
+    function bulkSelectSuggestions(mode) {
+      currentSuggestions.forEach((s, idx) => {
+        if (mode === 'ALL') s.selected = true;
+        else if (mode === 'NONE') s.selected = false;
+        else if (mode === 'UNIQUE') s.selected = !(s.duplicateInfo && s.duplicateInfo.isDuplicate);
+        const chk = document.getElementById(`da-chk-${idx}`);
+        if (chk) chk.checked = s.selected;
+      });
+      updateSelectedCounter();
+    }
+
+    function dismissCard(idx) {
+      const s = currentSuggestions[idx];
+      if (!s || !advisorContext) return;
+      DirectiveAdvisor.dismissSuggestion(advisorContext.commander.User_ID, s.sugKey);
+      App.toast('Đã ẩn gợi ý này (có thể bấm "Hiện lại" bất cứ lúc nào).', 'success');
+      runAnalysis();
+    }
+
+    function restoreDismissedSuggestions() {
+      if (!advisorContext) return;
+      DirectiveAdvisor.restoreAllDismissed(advisorContext.commander.User_ID);
+      App.toast('Đã khôi phục toàn bộ gợi ý đã ẩn.', 'success');
+      runAnalysis();
+    }
+
+    function updateSelectedCounter() {
+      const cnt = currentSuggestions.filter(s => s.selected).length;
+      document.getElementById('da-selected-count').textContent = cnt;
+      const btn = document.getElementById('btn-da-save-batch');
+      if (btn && !isSavingBatch) {
+        btn.disabled = cnt === 0;
+        btn.textContent = cnt > 0 ? `💾 Thêm ${cnt} nhiệm vụ chỉ đạo đã chọn` : '💾 Chọn ít nhất 1 gợi ý';
+      }
+    }
+
+    /* =====================================================================
+     * CỘT PHẢI: ĐỐI CHIẾU NHIỆM VỤ, CHUỖI ĐỊNH KỲ & NGÀY NGHỈ LỄ CỦA CHỈ HUY
+     * ===================================================================== */
+    function switchMobilePanel(side) {
+      const left = document.getElementById('da-panel-left');
+      const right = document.getElementById('da-panel-right');
+      const btnL = document.getElementById('da-mob-tab-left');
+      const btnR = document.getElementById('da-mob-tab-right');
+      const isLeft = side === 'LEFT';
+      left.classList.toggle('da-panel-active', isLeft);
+      right.classList.toggle('da-panel-active', !isLeft);
+      btnL.className = isLeft ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      btnR.className = !isLeft ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    }
+
+    function switchRefSubTab(tab) {
+      currentRefSubTab = tab;
+      document.getElementById('ref-tab-tasks').className = tab === 'TASKS' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('ref-tab-rec').className = tab === 'RECURRING' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('ref-tab-hol').className = tab === 'HOLIDAYS' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('ref-filter-bar').style.display = tab === 'TASKS' ? 'flex' : 'none';
+      renderCommanderPanel();
+    }
+
+    function compareWithCommanderItem(targetType, targetId, sugIdx) {
+      const sug = currentSuggestions[sugIdx];
+      highlightedTargetId = targetId;
+      highlightedKeywords = (sug && sug.duplicateInfo && sug.duplicateInfo.matchedKeywords) ? sug.duplicateInfo.matchedKeywords : [];
+
+      if (targetType === 'TASKS') {
+        document.getElementById('da-cmd-search').value = '';
+        document.getElementById('da-cmd-status').value = 'ALL';
+        switchRefSubTab('TASKS');
+      } else {
+        switchRefSubTab('RECURRING');
+      }
+
+      // Trên điện thoại tự chuyển sang tab đối chiếu
+      if (window.innerWidth <= 1080) {
+        switchMobilePanel('RIGHT');
+      }
+
+      requestAnimationFrame(() => {
+        const targetEl = document.getElementById(`da-ref-item-${targetId}`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
+
+    function renderCommanderPanel() {
+      if (!advisorContext) return;
+      const tasks = advisorContext.commanderTasks || [];
+      const recs = advisorContext.commanderRecurring || [];
+      const hols = advisorContext.holidays || [];
+      const refMap = advisorContext.refLookupMap || {};
+
+      document.getElementById('ref-cnt-tasks').textContent = tasks.length;
+      document.getElementById('ref-cnt-rec').textContent = recs.length;
+      document.getElementById('ref-cnt-hol').textContent = hols.length;
+      document.getElementById('da-mob-cnt-cmd').textContent = tasks.filter(t => t.Status !== 'COMPLETED').length;
+
+      const box = document.getElementById('da-ref-scroll');
+
+      if (currentRefSubTab === 'TASKS') {
+        const kw = (document.getElementById('da-cmd-search').value || '').trim().toLowerCase();
+        const stFlt = document.getElementById('da-cmd-status').value;
+
+        const list = tasks.filter(t => {
+          if (stFlt === 'OPEN' && t.Status === 'COMPLETED') return false;
+          if (stFlt === 'COMPLETED' && t.Status !== 'COMPLETED') return false;
+          if (kw) {
+            const hay = `${t.Task_ID} ${t.Title} ${t.Product_Name} ${t.Notes}`.toLowerCase();
+            if (hay.indexOf(kw) === -1) return false;
+          }
+          return true;
+        }).sort((a, b) => String(a.Due_Date || '9999').localeCompare(String(b.Due_Date || '9999')));
+
+        if (!list.length) {
+          box.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Không có nhiệm vụ nào của bạn khớp bộ lọc.</div>';
+          return;
+        }
+
+        box.innerHTML = list.map(t => {
+          const isHl = highlightedTargetId && String(t.Task_ID) === String(highlightedTargetId);
+          const refBadge = DirectiveAdvisor.renderRefProgressBadge(t.Notes, refMap);
+          return `
+            <div id="da-ref-item-${App.escapeHtml(t.Task_ID)}" class="da-cmd-item ${t.Status === 'COMPLETED' ? 'da-cmd-done' : ''} ${isHl ? 'da-highlight-match' : ''}">
+              <div class="da-cmd-title">
+                <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" target="_blank" style="color:inherit;text-decoration:none;">
+                  ${App.escapeHtml(t.Title)}
+                </a>
+              </div>
+              <div class="da-cmd-meta">
+                <span class="task-code-tag">${App.escapeHtml(t.Task_ID)}</span>
+                <span>📅 ${DirectiveAdvisor.formatVnDate(t.Due_Date)}</span>
+                <span>• <strong>${App.escapeHtml(STATUS_LABELS[t.Status] || t.Status)}</strong> (${t.Progress}%)</span>
+              </div>
+              ${t.Product_Name ? `<div style="font-size:11.5px;color:var(--slate-700);margin-top:4px;">📦 KPI: ${App.escapeHtml(t.Product_Name)}</div>` : ''}
+              ${refBadge ? `<div style="margin-top:5px;">${refBadge}</div>` : ''}
+              ${isHl && highlightedKeywords.length ? `
+                <div style="margin-top:5px;font-size:11px;color:#92400e;font-weight:700;">
+                  🔎 Đang đối chiếu trùng • Từ khóa khớp: ${highlightedKeywords.map(k => `<span class="da-kw-chip">${App.escapeHtml(k)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      } else if (currentRefSubTab === 'RECURRING') {
+        if (!recs.length) {
+          box.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Bạn chưa có chuỗi nhiệm vụ định kỳ nào.</div>';
+          return;
+        }
+        box.innerHTML = recs.map(r => {
+          const isHl = highlightedTargetId && String(r.Recurring_ID) === String(highlightedTargetId);
+          return `
+            <div id="da-ref-item-${App.escapeHtml(r.Recurring_ID)}" class="da-cmd-item ${isHl ? 'da-highlight-match' : ''}">
+              <div class="da-cmd-title">🔁 ${App.escapeHtml(r.Template_Title)}</div>
+              <div class="da-cmd-meta">
+                <span class="task-code-tag">${App.escapeHtml(r.Recurring_ID)}</span>
+                <span>Chu kỳ: <strong>${App.escapeHtml(FREQ_LABELS[r.Frequency_Type] || r.Frequency_Type)}</strong></span>
+                <span>• Kỳ tới: ${DirectiveAdvisor.formatVnDate(r.Next_Run_Date)}</span>
+              </div>
+              ${r.Product_Name ? `<div style="font-size:11.5px;color:var(--slate-700);margin-top:4px;">📦 KPI: ${App.escapeHtml(r.Product_Name)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      } else {
+        if (!hols.length) {
+          box.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Chưa cấu hình ngày nghỉ lễ trong hệ thống.</div>';
+          return;
+        }
+        box.innerHTML = hols.map(h => `
+          <div class="da-cmd-item">
+            <div class="da-cmd-title">🎌 ${App.escapeHtml(h.Holiday_Name)}</div>
+            <div class="da-cmd-meta">
+              <span>📅 <strong>${DirectiveAdvisor.formatVnDate(h.Holiday_Date)}</strong></span>
+              <span>• ${h.Is_Annual_Recurring ? 'Lặp hằng năm' : 'Một lần'}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    /* =====================================================================
+     * LƯU HÀNG LOẠT CÁC NHIỆM VỤ CHỈ ĐẠO ĐÃ CHỌN
+     * ===================================================================== */
+    async function saveSelectedBatch() {
+      if (isSavingBatch) return;
+      const selectedList = currentSuggestions.filter(s => s.selected);
+      if (!selectedList.length) {
+        return App.toast('Vui lòng tích chọn ít nhất 1 nhiệm vụ chỉ đạo.', 'error');
+      }
+
+      const dupSelected = selectedList.filter(s => s.duplicateInfo && s.duplicateInfo.isDuplicate).length;
+      if (dupSelected > 0) {
+        if (!confirm(`Trong ${selectedList.length} mục đã chọn có ${dupSelected} mục được cảnh báo nghi trùng với việc sẵn có của bạn.\nBạn vẫn chắc chắn muốn tạo thêm?`)) {
+          return;
+        }
+      }
+
+      isSavingBatch = true;
+      const btn = document.getElementById('btn-da-save-batch');
+      btn.disabled = true;
+      btn.textContent = `Đang lưu ${selectedList.length} nhiệm vụ...`;
+
+      try {
+        const res = await DirectiveAdvisor.saveSelectedSuggestions(selectedList, {
+          syncCalendar: document.getElementById('chk-da-calendar').checked,
+          sendZalo: document.getElementById('chk-da-zalo').checked
+        });
+
+        App.toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          highlightedTargetId = '';
+          highlightedKeywords = [];
+          await loadAdvisorContext();
+        }
+      } catch (err) {
+        App.toast('Lỗi lưu hàng loạt: ' + err.message, 'error');
+      } finally {
+        isSavingBatch = false;
+        updateSelectedCounter();
+      }
+    }
+  </script>
+</body>
+</html>

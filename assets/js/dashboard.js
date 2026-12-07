@@ -1,16 +1,19 @@
 /**
  * TỆP: assets/js/dashboard.js
  * CHỨC NĂNG: Điều khiển hiển thị 3 Dashboard chuyên biệt (SUPER_ADMIN, MANAGER, USER),
- *            gộp cột Mã NV + Phân loại vào cột Tên công việc gọn gàng,
- *            vẽ 6 Biểu đồ thực tế bằng Chart.js và Xuất 7 loại Báo cáo ra Excel (.xlsx) / PDF (.pdf).
+ *            gộp cột Mã NV + Phân loại + Huy hiệu tiến độ Cha-Con [REF:...],
+ *            chấm đếm gợi ý chỉ đạo ưu tiên cao, vẽ 6 Biểu đồ Chart.js và Xuất 7 loại Báo cáo.
  */
 
 const DashboardController = {
   chartInstances: {},
   rawData: null,
+  directiveRefMap: {},
+  commanderNotesMap: {},
 
   async init() {
     await this.loadFilterGroups();
+    this.loadDirectiveIndicatorsSafe();
     await this.refreshDashboard();
   },
 
@@ -29,6 +32,59 @@ const DashboardController = {
           groups.map(g => `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Code)} - ${App.escapeHtml(g.Group_Name)}</option>`).join('');
       }
     }
+  },
+
+  /**
+   * Tải ngầm dữ liệu Gợi ý Chỉ đạo cho SUPER_ADMIN / MANAGER:
+   * - Hiện nút tắt + chấm đỏ đếm gợi ý Lớp 1 (quá hạn / sắp quá hạn)
+   * - Nạp bản đồ tiến độ Cha-Con [REF:...] để hiển thị ngay trên bảng công việc của Chỉ huy
+   */
+  async loadDirectiveIndicatorsSafe() {
+    const role = App.currentUser && App.currentUser.Role;
+    if (role !== 'SUPER_ADMIN' && role !== 'MANAGER') return;
+
+    const btn = document.getElementById('db-btn-directive');
+    if (btn) btn.style.display = 'inline-flex';
+    if (typeof DirectiveAdvisor === 'undefined') return;
+
+    try {
+      const res = await ApiClient.call('directive.getContext', {});
+      if (!res.success || !res.data) return;
+
+      this.directiveRefMap = res.data.refLookupMap || {};
+      this.commanderNotesMap = {};
+      (res.data.commanderTasks || []).forEach(ct => {
+        if (ct && ct.Task_ID && ct.Notes) {
+          this.commanderNotesMap[ct.Task_ID] = ct.Notes;
+        }
+      });
+
+      const analysis = DirectiveAdvisor.generateSuggestions(res.data, {
+        dateScope: '30D',
+        mode: 'SMART'
+      });
+
+      const l1Count = (analysis && analysis.stats && analysis.stats.layer1Count) ? analysis.stats.layer1Count : 0;
+      const badge = document.getElementById('db-badge-directive-l1');
+      if (badge && l1Count > 0) {
+        badge.textContent = l1Count;
+        badge.style.display = 'inline-block';
+        if (btn) btn.title = `Có ${l1Count} gợi ý đôn đốc ưu tiên cao (Lớp 1) cần chỉ đạo`;
+      }
+
+      if (this.rawData) {
+        this.renderUserSection(this.rawData.user);
+      }
+    } catch (e) {
+      // Cô lập lỗi an toàn để không ảnh hưởng Dashboard
+    }
+  },
+
+  renderRefBadgeForTask(t) {
+    if (typeof DirectiveAdvisor === 'undefined' || !t) return '';
+    const notesStr = t.Notes || this.commanderNotesMap[t.Task_ID] || '';
+    if (!notesStr) return '';
+    return DirectiveAdvisor.renderRefProgressBadge(notesStr, this.directiveRefMap);
   },
 
   async refreshDashboard() {
@@ -113,7 +169,7 @@ const DashboardController = {
   },
 
   /**
-   * 2. RENDER DASHBOARD MANAGER (Gộp cột Mã NV vào Tên công việc)
+   * 2. RENDER DASHBOARD MANAGER
    */
   renderManagerSection(mg) {
     if (!mg) return;
@@ -124,7 +180,6 @@ const DashboardController = {
     document.getElementById('mg-waiting-confirm').textContent = mg.waitingConfirmCount || 0;
     document.getElementById('mg-need-remind').textContent = mg.needRemindCount || 0;
 
-    // Bảng nhiệm vụ cần xác nhận (4 cột)
     const tbodyConfirm = document.getElementById('tbody-mg-confirm');
     const confirmList = mg.tasksWaitingConfirmList || [];
     if (confirmList.length === 0) {
@@ -150,7 +205,6 @@ const DashboardController = {
       `).join('');
     }
 
-    // Bảng nhiệm vụ cần nhắc báo cáo (4 cột)
     const tbodyRemind = document.getElementById('tbody-mg-remind');
     const remindList = mg.tasksNeedRemindList || [];
     if (remindList.length === 0) {
@@ -176,7 +230,6 @@ const DashboardController = {
       `).join('');
     }
 
-    // Bảng tiến độ từng cán bộ
     const tbodyStaff = document.getElementById('tbody-mg-staff');
     const staffList = mg.staffProgressTable || [];
     tbodyStaff.innerHTML = staffList.map(s => `
@@ -194,7 +247,7 @@ const DashboardController = {
   },
 
   /**
-   * 3. RENDER DASHBOARD USER (Gộp Mã NV & Phân loại vào ô Tên công việc -> 4 cột thoáng rộng)
+   * 3. RENDER DASHBOARD USER (Kèm huy hiệu tiến độ Cha-Con [REF:...] cho nhiệm vụ chỉ đạo)
    */
   renderUserSection(us) {
     if (!us) return;
@@ -222,6 +275,7 @@ const DashboardController = {
                 ${App.escapeHtml(t.Task_ID)}
               </a>
               ${TaskUI.renderCategoryBadge(t.Task_Category)}
+              ${this.renderRefBadgeForTask(t)}
             </div>
           </td>
           <td style="white-space:nowrap;color:var(--slate-700);font-weight:500;">

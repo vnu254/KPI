@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Công việc & Nhiệm vụ Định kỳ</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261207">
 </head>
 <body>
   <div class="app-layout">
@@ -61,6 +61,10 @@
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <a href="./task-create.html" class="btn btn-primary">+ Tạo Công việc / Giao Nhiệm vụ</a>
                 <a href="./task-create.html?mode=recurring" class="btn btn-outline">🔁 + Tạo Chuỗi Định kỳ</a>
+                <a href="./directive-advisor.html" id="btn-open-directive" class="btn btn-outline" style="display:none; border-color:#2563eb; color:#1d4ed8;" title="Phân tích việc cấp dưới & gợi ý nhiệm vụ chỉ đạo">
+                  🧭 Gợi ý Chỉ đạo
+                  <span id="badge-directive-l1" style="display:none; background:#dc2626; color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px;">0</span>
+                </a>
                 <button class="btn btn-danger btn-sm" id="btn-purge-cancelled" style="display: none;">🗑️ Xóa tất cả việc đã hủy (<span id="cnt-cancelled-purge">0</span>)</button>
                 <button class="btn btn-outline btn-sm" id="btn-toggle-trash">🗑️ Xem thùng rác</button>
               </div>
@@ -320,13 +324,15 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261120"></script>
-  <script src="../assets/js/tasks.js?v=20261120"></script>
+  <script src="../assets/js/api.js?v=20261207"></script>
+  <script src="../assets/js/app.js?v=20261207"></script>
+  <script src="../assets/js/tasks.js?v=20261207"></script>
+  <script src="../assets/js/directive-advisor.js?v=20261207"></script>
   <script>
     let viewingTrash = false;
     let currentTasks = [];
     let currentSeriesList = [];
+    let directiveRefMap = {};
 
     function switchMainTab(tabName) {
       const isRec = (tabName === 'recurring');
@@ -353,6 +359,155 @@
 
       document.getElementById('flt-assignee').innerHTML = '<option value="ALL">Tất cả cán bộ</option>' +
         users.map(u => `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.Position || u.Role)})</option>`).join('');
+    }
+
+    /**
+     * Tải ngầm dữ liệu liên kết Cha-Con [REF:...] và đếm số gợi ý ưu tiên cao Lớp 1 (chỉ cho Quản lý/Chỉ huy)
+     */
+    async function loadDirectiveContextSafe(user) {
+      if (!user || (user.Role !== 'SUPER_ADMIN' && user.Role !== 'MANAGER')) return;
+      const btn = document.getElementById('btn-open-directive');
+      if (btn) btn.style.display = 'inline-flex';
+      if (typeof DirectiveAdvisor === 'undefined') return;
+
+      try {
+        const res = await ApiClient.call('directive.getContext', {});
+        if (!res.success || !res.data) return;
+
+        directiveRefMap = res.data.refLookupMap || {};
+        const analysis = DirectiveAdvisor.generateSuggestions(res.data, {
+          dateScope: '30D',
+          mode: 'SMART'
+        });
+
+        const l1Count = (analysis && analysis.stats && analysis.stats.layer1Count) ? analysis.stats.layer1Count : 0;
+        const badge = document.getElementById('badge-directive-l1');
+        if (badge && l1Count > 0) {
+          badge.textContent = l1Count;
+          badge.style.display = 'inline-block';
+          if (btn) btn.title = `Có ${l1Count} gợi ý đôn đốc ưu tiên cao (Lớp 1) cần chỉ đạo`;
+        }
+
+        if (currentTasks.length > 0) {
+          renderTasksTableAndCards();
+        }
+      } catch (e) {
+        // Bỏ qua an toàn nếu chưa cấu hình backend chỉ đạo
+      }
+    }
+
+    function buildMergedRefMap() {
+      const merged = {};
+      currentTasks.forEach(t => {
+        if (t && t.Task_ID) {
+          merged[t.Task_ID] = {
+            Task_ID: t.Task_ID,
+            Title: t.Title,
+            Status: t.Status,
+            Progress: Number(t.Progress) || 0,
+            Due_Date: t.Due_Date || '',
+            Primary_Assignee_Name: t.Primary_Assignee_Name || ''
+          };
+        }
+      });
+      return Object.assign(merged, directiveRefMap);
+    }
+
+    function renderTasksTableAndCards() {
+      const tbody = document.getElementById('tbody-tasks');
+      const mobileCards = document.getElementById('mobile-tasks-cards');
+
+      if (currentTasks.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</td></tr>';
+        mobileCards.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</div>';
+        return;
+      }
+
+      const refMap = buildMergedRefMap();
+      const canUseAdvisor = (typeof DirectiveAdvisor !== 'undefined');
+
+      // 1. Render Bảng 8 cột (gộp Mã NV + Phân loại + Huy hiệu tiến độ cấp dưới [REF:...])
+      tbody.innerHTML = currentTasks.map(t => {
+        const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER" title="Mã chuỗi: ${App.escapeHtml(t.Recurring_ID)}">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
+        const refBadge = (canUseAdvisor && t.Notes) ? DirectiveAdvisor.renderRefProgressBadge(t.Notes, refMap) : '';
+        const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
+
+        return `
+          <tr>
+            <td class="task-col-main">
+              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
+                ${App.escapeHtml(t.Title)}
+              </a>
+              <div class="task-sub-meta">
+                <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
+                ${TaskUI.renderCategoryBadge(t.Task_Category)}
+                ${recBadge}
+                ${refBadge}
+                <span>${App.escapeHtml(t.Group_Name)} • ${TaskUI.NATURE_META[t.Task_Nature] || t.Task_Nature}</span>
+              </div>
+            </td>
+            <td>${App.escapeHtml(t.Assigner_Name)}</td>
+            <td><strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong></td>
+            <td style="white-space:nowrap;">${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)}</td>
+            <td>${TaskUI.renderPriorityBadge(t.Priority)}</td>
+            <td>${TaskUI.renderProgressBar(t.Progress)}</td>
+            <td>${TaskUI.renderStatusBadge(t.Status)}</td>
+            <td style="white-space:nowrap;text-align:right;">
+              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-outline btn-sm">Chi tiết</a>
+              ${!viewingTrash && t.Status === 'PENDING' && t.Primary_Assignee_ID === App.currentUser.User_ID ? `
+                <button class="btn btn-primary btn-sm" onclick="quickAccept('${App.escapeHtml(t.Task_ID)}')">Tiếp nhận</button>
+              ` : ''}
+              ${viewingTrash && t.Can_Modify ? `
+                <button class="btn btn-outline btn-sm" onclick="restoreTaskRow('${App.escapeHtml(t.Task_ID)}')">♻️ Khôi phục</button>
+              ` : ''}
+              ${canHardDelete ? `
+                <button class="btn btn-danger btn-sm" onclick="deleteTaskPermanentRow('${App.escapeHtml(t.Task_ID)}', this)">🗑️ Xóa hẳn</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // 2. Render Thẻ gọn (Card View) cho điện thoại cầm dọc
+      mobileCards.innerHTML = currentTasks.map(t => {
+        const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
+        const refBadge = (canUseAdvisor && t.Notes) ? DirectiveAdvisor.renderRefProgressBadge(t.Notes, refMap) : '';
+        const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
+
+        return `
+          <div class="mob-task-card prio-${App.escapeHtml(t.Priority)} st-${App.escapeHtml(t.Status)}">
+            <div class="mob-task-top">
+              <strong style="color:var(--blue-600);">${App.escapeHtml(t.Task_ID)}</strong>
+              <span>Hạn: <strong style="color:${t.Status === 'OVERDUE' ? '#b91c1c' : '#0f2942'};">${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)}</strong></span>
+            </div>
+            <a class="mob-task-title" href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}">${App.escapeHtml(t.Title)}</a>
+            <div class="mob-task-badges">
+              ${TaskUI.renderStatusBadge(t.Status)}
+              ${TaskUI.renderPriorityBadge(t.Priority)}
+              ${TaskUI.renderCategoryBadge(t.Task_Category)}
+              ${recBadge}
+              ${refBadge}
+            </div>
+            <div class="mob-task-meta">
+              <div>👤 Thực hiện:<br><strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong></div>
+              <div>🏛️ Đơn vị:<br><strong>${App.escapeHtml(t.Group_Name)}</strong></div>
+            </div>
+            <div style="margin-bottom:8px;">${TaskUI.renderProgressBar(t.Progress)}</div>
+            <div class="mob-task-actions">
+              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-outline btn-sm">👁️ Chi tiết</a>
+              ${!viewingTrash && t.Status === 'PENDING' && t.Primary_Assignee_ID === App.currentUser.User_ID ? `
+                <button class="btn btn-primary btn-sm" onclick="quickAccept('${App.escapeHtml(t.Task_ID)}')">✋ Tiếp nhận</button>
+              ` : ''}
+              ${viewingTrash && t.Can_Modify ? `
+                <button class="btn btn-outline btn-sm" onclick="restoreTaskRow('${App.escapeHtml(t.Task_ID)}')">♻️ Khôi phục</button>
+              ` : ''}
+              ${canHardDelete ? `
+                <button class="btn btn-danger btn-sm" onclick="deleteTaskPermanentRow('${App.escapeHtml(t.Task_ID)}', this)">🗑️ Xóa hẳn</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     async function fetchAndRenderTasks() {
@@ -397,93 +552,7 @@
         purgeBtn.style.display = 'none';
       }
 
-      const tbody = document.getElementById('tbody-tasks');
-      const mobileCards = document.getElementById('mobile-tasks-cards');
-
-      if (currentTasks.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</td></tr>';
-        mobileCards.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</div>';
-        return;
-      }
-
-      // 1. Render Bảng 8 cột (gộp Mã NV + Phân loại vào ô Tên công việc)
-      tbody.innerHTML = currentTasks.map(t => {
-        const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER" title="Mã chuỗi: ${App.escapeHtml(t.Recurring_ID)}">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
-        const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
-
-        return `
-          <tr>
-            <td class="task-col-main">
-              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
-                ${App.escapeHtml(t.Title)}
-              </a>
-              <div class="task-sub-meta">
-                <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
-                ${TaskUI.renderCategoryBadge(t.Task_Category)}
-                ${recBadge}
-                <span>${App.escapeHtml(t.Group_Name)} • ${TaskUI.NATURE_META[t.Task_Nature] || t.Task_Nature}</span>
-              </div>
-            </td>
-            <td>${App.escapeHtml(t.Assigner_Name)}</td>
-            <td><strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong></td>
-            <td style="white-space:nowrap;">${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)}</td>
-            <td>${TaskUI.renderPriorityBadge(t.Priority)}</td>
-            <td>${TaskUI.renderProgressBar(t.Progress)}</td>
-            <td>${TaskUI.renderStatusBadge(t.Status)}</td>
-            <td style="white-space:nowrap;text-align:right;">
-              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-outline btn-sm">Chi tiết</a>
-              ${!viewingTrash && t.Status === 'PENDING' && t.Primary_Assignee_ID === App.currentUser.User_ID ? `
-                <button class="btn btn-primary btn-sm" onclick="quickAccept('${App.escapeHtml(t.Task_ID)}')">Tiếp nhận</button>
-              ` : ''}
-              ${viewingTrash && t.Can_Modify ? `
-                <button class="btn btn-outline btn-sm" onclick="restoreTaskRow('${App.escapeHtml(t.Task_ID)}')">♻️ Khôi phục</button>
-              ` : ''}
-              ${canHardDelete ? `
-                <button class="btn btn-danger btn-sm" onclick="deleteTaskPermanentRow('${App.escapeHtml(t.Task_ID)}', this)">🗑️ Xóa hẳn</button>
-              ` : ''}
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      // 2. Render Thẻ gọn (Card View) cho điện thoại cầm dọc
-      mobileCards.innerHTML = currentTasks.map(t => {
-        const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
-        const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
-
-        return `
-          <div class="mob-task-card prio-${App.escapeHtml(t.Priority)} st-${App.escapeHtml(t.Status)}">
-            <div class="mob-task-top">
-              <strong style="color:var(--blue-600);">${App.escapeHtml(t.Task_ID)}</strong>
-              <span>Hạn: <strong style="color:${t.Status === 'OVERDUE' ? '#b91c1c' : '#0f2942'};">${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)}</strong></span>
-            </div>
-            <a class="mob-task-title" href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}">${App.escapeHtml(t.Title)}</a>
-            <div class="mob-task-badges">
-              ${TaskUI.renderStatusBadge(t.Status)}
-              ${TaskUI.renderPriorityBadge(t.Priority)}
-              ${TaskUI.renderCategoryBadge(t.Task_Category)}
-              ${recBadge}
-            </div>
-            <div class="mob-task-meta">
-              <div>👤 Thực hiện:<br><strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong></div>
-              <div>🏛️ Đơn vị:<br><strong>${App.escapeHtml(t.Group_Name)}</strong></div>
-            </div>
-            <div style="margin-bottom:8px;">${TaskUI.renderProgressBar(t.Progress)}</div>
-            <div class="mob-task-actions">
-              <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-outline btn-sm">👁️ Chi tiết</a>
-              ${!viewingTrash && t.Status === 'PENDING' && t.Primary_Assignee_ID === App.currentUser.User_ID ? `
-                <button class="btn btn-primary btn-sm" onclick="quickAccept('${App.escapeHtml(t.Task_ID)}')">✋ Tiếp nhận</button>
-              ` : ''}
-              ${viewingTrash && t.Can_Modify ? `
-                <button class="btn btn-outline btn-sm" onclick="restoreTaskRow('${App.escapeHtml(t.Task_ID)}')">♻️ Khôi phục</button>
-              ` : ''}
-              ${canHardDelete ? `
-                <button class="btn btn-danger btn-sm" onclick="deleteTaskPermanentRow('${App.escapeHtml(t.Task_ID)}', this)">🗑️ Xóa hẳn</button>
-              ` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
+      renderTasksTableAndCards();
     }
 
     async function fetchAndRenderRecurring() {
@@ -616,6 +685,8 @@
       if (!user) return;
 
       await loadFilterOptions();
+      // Chạy ngầm không chặn luồng chính để lấy số gợi ý Lớp 1 và bản đồ tiến độ Cha-Con
+      loadDirectiveContextSafe(user);
 
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'recurring') {

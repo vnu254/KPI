@@ -8,13 +8,16 @@
 const DashboardController = {
   chartInstances: {},
   rawData: null,
+  requestVersion: 0,
+  activeRoleView: null,
   directiveRefMap: {},
   commanderNotesMap: {},
 
   async init() {
-    await this.loadFilterGroups();
+    const dashboard = this.refreshDashboard();
+    this.loadFilterGroups().catch(error => App.toast(error.message, 'error'));
     this.loadDirectiveIndicatorsSafe();
-    await this.refreshDashboard();
+    await dashboard;
   },
 
   async loadFilterGroups() {
@@ -92,11 +95,16 @@ const DashboardController = {
     const dateFrom = document.getElementById('db-flt-from')?.value || '';
     const dateTo = document.getElementById('db-flt-to')?.value || '';
 
-    const res = await ApiClient.call('dashboard.getData', { groupId, dateFrom, dateTo });
-    if (!res.success) {
-      App.toast(res.message, 'error');
+    const requestVersion = ++this.requestVersion;
+    let res;
+    try {
+      res = await ApiClient.call('dashboard.getData', { groupId, dateFrom, dateTo });
+      if (!res.success) throw new Error(res.message);
+    } catch (error) {
+      if (requestVersion === this.requestVersion) App.toast(error.message, 'error');
       return;
     }
+    if (requestVersion !== this.requestVersion) return;
 
     this.rawData = res.data;
     const role = App.currentUser.Role;
@@ -107,18 +115,26 @@ const DashboardController = {
     this.renderSuperAdminSection(res.data.superAdmin);
     this.renderManagerSection(res.data.manager);
     this.renderUserSection(res.data.user);
-    this.renderAllSixCharts(res.data.charts);
 
-    if (role === 'SUPER_ADMIN') {
-      this.switchRoleView('SUPER_ADMIN');
-    } else if (role === 'MANAGER') {
-      this.switchRoleView('MANAGER');
-    } else {
-      this.switchRoleView('USER');
+    const allowedViews = ['USER'];
+    if (role === 'MANAGER' || role === 'SUPER_ADMIN') allowedViews.unshift('MANAGER');
+    if (role === 'SUPER_ADMIN') allowedViews.unshift('SUPER_ADMIN');
+    this.switchRoleView(allowedViews.includes(this.activeRoleView) ? this.activeRoleView : allowedViews[0]);
+    this.loadCharts(res.data.charts, requestVersion);
+  },
+
+  async loadCharts(charts, requestVersion) {
+    if (!charts) return;
+    try {
+      await App.loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', () => typeof Chart === 'function');
+      if (requestVersion === this.requestVersion) this.renderAllSixCharts(charts);
+    } catch (error) {
+      if (requestVersion === this.requestVersion) App.toast(error.message, 'error');
     }
   },
 
   switchRoleView(viewRole) {
+    this.activeRoleView = viewRole;
     document.getElementById('section-role-superadmin').style.display = (viewRole === 'SUPER_ADMIN') ? 'block' : 'none';
     document.getElementById('section-role-manager').style.display = (viewRole === 'MANAGER') ? 'block' : 'none';
     document.getElementById('section-role-user').style.display = (viewRole === 'USER') ? 'block' : 'none';
@@ -188,18 +204,18 @@ const DashboardController = {
       tbodyConfirm.innerHTML = confirmList.map(t => `
         <tr>
           <td class="task-col-main">
-            <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
+            <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
               ${App.escapeHtml(t.Title)}
             </a>
             <div class="task-sub-meta">
-              <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
+              <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
               ${t.Task_Category ? TaskUI.renderCategoryBadge(t.Task_Category) : ''}
             </div>
           </td>
           <td><strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong></td>
           <td>${TaskUI.renderProgressBar(t.Progress)}</td>
           <td style="white-space:nowrap;text-align:right;">
-            <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-primary btn-sm">✅ Duyệt</a>
+            <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-primary btn-sm">✅ Duyệt</a>
           </td>
         </tr>
       `).join('');
@@ -213,11 +229,11 @@ const DashboardController = {
       tbodyRemind.innerHTML = remindList.map(t => `
         <tr>
           <td class="task-col-main">
-            <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
+            <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
               ${App.escapeHtml(t.Title)}
             </a>
             <div class="task-sub-meta">
-              <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
+              <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">${App.escapeHtml(t.Task_ID)}</a>
               <span style="color:var(--danger);font-weight:600;">Hạn: ${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)}</span>
             </div>
           </td>
@@ -267,11 +283,11 @@ const DashboardController = {
       tbodyMyTasks.innerHTML = myTasks.map(t => `
         <tr>
           <td class="task-col-main">
-            <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
+            <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-title-main">
               ${App.escapeHtml(t.Title)}
             </a>
             <div class="task-sub-meta">
-              <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">
+              <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="task-code-tag">
                 ${App.escapeHtml(t.Task_ID)}
               </a>
               ${TaskUI.renderCategoryBadge(t.Task_Category)}
@@ -283,7 +299,7 @@ const DashboardController = {
           </td>
           <td>${TaskUI.renderProgressBar(t.Progress)}</td>
           <td style="white-space:nowrap;text-align:right;">
-            <a href="./pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-primary btn-sm">Cập nhật / Báo cáo</a>
+            <a href="${App.getRootPrefix()}pages/task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-primary btn-sm">Cập nhật / Báo cáo</a>
           </td>
         </tr>
       `).join('');
@@ -318,7 +334,7 @@ const DashboardController = {
 
     this.destroyChart('c1');
     const ctx1 = document.getElementById('chart-completion-rate');
-    if (ctx1) {
+    if (ctx1 && charts.completionRateChart) {
       this.chartInstances['c1'] = new Chart(ctx1, {
         type: 'doughnut',
         data: {
@@ -334,7 +350,7 @@ const DashboardController = {
 
     this.destroyChart('c2');
     const ctx2 = document.getElementById('chart-status-dist');
-    if (ctx2) {
+    if (ctx2 && charts.statusDistributionChart) {
       this.chartInstances['c2'] = new Chart(ctx2, {
         type: 'bar',
         data: {
@@ -352,7 +368,7 @@ const DashboardController = {
 
     this.destroyChart('c3');
     const ctx3 = document.getElementById('chart-timeline-trend');
-    if (ctx3) {
+    if (ctx3 && charts.timelineTrendChart) {
       this.chartInstances['c3'] = new Chart(ctx3, {
         type: 'line',
         data: {
@@ -382,7 +398,7 @@ const DashboardController = {
 
     this.destroyChart('c4');
     const ctx4 = document.getElementById('chart-group-compare');
-    if (ctx4) {
+    if (ctx4 && charts.groupComparisonChart) {
       this.chartInstances['c4'] = new Chart(ctx4, {
         type: 'bar',
         data: {
@@ -399,7 +415,7 @@ const DashboardController = {
 
     this.destroyChart('c5');
     const ctx5 = document.getElementById('chart-overdue');
-    if (ctx5) {
+    if (ctx5 && charts.overdueChart) {
       this.chartInstances['c5'] = new Chart(ctx5, {
         type: 'bar',
         data: {
@@ -415,7 +431,7 @@ const DashboardController = {
 
     this.destroyChart('c6');
     const ctx6 = document.getElementById('chart-monthly-perf');
-    if (ctx6) {
+    if (ctx6 && charts.monthlyPerformanceChart) {
       this.chartInstances['c6'] = new Chart(ctx6, {
         type: 'bar',
         data: {

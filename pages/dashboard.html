@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f2942">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -9,11 +9,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Bảng điều khiển & Thống kê - Hệ thống Quản lý Công việc</title>
-  <link rel="stylesheet" href="./assets/css/style.css?v=20261207">
-  <!-- Thư viện Chart.js v4 qua CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261207">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-dashboard">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -21,20 +20,20 @@
       <main class="content-container">
 
         <!-- THANH CÔNG CỤ CHUYỂN ĐỔI GÓC NHÌN DASHBOARD, GỢI Ý CHỈ ĐẠO & XUẤT BÁO CÁO -->
-        <div class="card" style="padding: 14px 20px;">
+        <div class="card ui-dashboard-toolbar">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span style="font-weight:700;color:var(--navy-800);font-size:13px;">Chế độ Dashboard:</span>
-              <button class="btn btn-primary btn-sm" id="btn-view-admin" onclick="DashboardController.switchRoleView('SUPER_ADMIN')">🏛️ Toàn Hệ thống (SUPER ADMIN)</button>
-              <button class="btn btn-outline btn-sm" id="btn-view-manager" onclick="DashboardController.switchRoleView('MANAGER')">📋 Quản lý Bộ phận (MANAGER)</button>
-              <button class="btn btn-outline btn-sm" id="btn-view-user" onclick="DashboardController.switchRoleView('USER')">👤 Công việc của Tôi (USER)</button>
+              <button class="btn btn-primary btn-sm" id="btn-view-admin" onclick="DashboardController.switchRoleView('SUPER_ADMIN')">Toàn hệ thống</button>
+              <button class="btn btn-outline btn-sm" id="btn-view-manager" onclick="DashboardController.switchRoleView('MANAGER')">Đơn vị</button>
+              <button class="btn btn-outline btn-sm" id="btn-view-user" onclick="DashboardController.switchRoleView('USER')">Việc của tôi</button>
             </div>
 
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <details class="ui-dashboard-options"><summary>Tùy chọn</summary><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <select id="db-flt-group" class="form-control" style="width:200px;padding:6px 10px;font-size:13px;">
                 <option value="ALL">Toàn bộ đơn vị / bộ phận</option>
               </select>
-              <a href="./pages/directive-advisor.html" id="db-btn-directive" class="btn btn-outline btn-sm" style="display:none;border-color:#2563eb;color:#1d4ed8;" title="Phân tích việc cấp dưới & gợi ý nhiệm vụ chỉ đạo">
+              <a href="./directive-advisor.html" id="db-btn-directive" class="btn btn-outline btn-sm" style="display:none;border-color:#2563eb;color:#1d4ed8;" title="Phân tích việc cấp dưới & gợi ý nhiệm vụ chỉ đạo">
                 🧭 Gợi ý Chỉ đạo
                 <span id="db-badge-directive-l1" style="display:none;background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:2px;">0</span>
               </a>
@@ -42,7 +41,7 @@
               <button class="btn btn-primary btn-sm" onclick="document.getElementById('modal-export-report').classList.add('open')">
                 📥 Xuất Báo cáo (Excel / PDF)
               </button>
-            </div>
+            </div></details>
           </div>
         </div>
 
@@ -50,6 +49,7 @@
         <!-- 1. DASHBOARD DÀNH CHO SUPER ADMIN (TOÀN HỆ THỐNG)                         -->
         <!-- ========================================================================= -->
         <div id="section-role-superadmin" style="display: none;">
+          <section class="card ui-work-shortcut"><h2 class="card-title">Công việc toàn hệ thống</h2><div><a class="btn btn-primary btn-sm" href="./tasks.html">Mở danh sách</a> <a class="btn btn-outline btn-sm" href="./tasks.html?status=OVERDUE">Xem việc quá hạn</a></div></section>
           <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
             <div class="stat-card">
               <div class="stat-label">Tổng số Tài khoản</div>
@@ -122,6 +122,49 @@
         <!-- 2. DASHBOARD DÀNH CHO MANAGER (CÁN BỘ QUẢN LÝ)                            -->
         <!-- ========================================================================= -->
         <div id="section-role-manager" style="display: none;">
+
+
+          <div class="form-grid ui-dashboard-work">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Việc chờ xác nhận</div>
+                <a href="./reports.html" class="btn btn-outline btn-sm">Mở trang Xét duyệt →</a>
+              </div>
+              <div class="table-responsive ui-dashboard-task-table">
+                <table class="data-table" role="table">
+                  <thead>
+                    <tr>
+                      <th style="width:46%;">Công việc / Nhiệm vụ</th>
+                      <th style="width:20%;">Cán bộ</th>
+                      <th style="width:18%;">Tiến độ</th>
+                      <th style="width:16%;text-align:right;">Xử lý</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-mg-confirm"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Việc cần nhắc tiến độ</div>
+              </div>
+              <div class="table-responsive ui-dashboard-task-table">
+                <table class="data-table" role="table">
+                  <thead>
+                    <tr>
+                      <th style="width:46%;">Công việc / Hạn hoàn thành</th>
+                      <th style="width:20%;">Cán bộ</th>
+                      <th style="width:18%;">Trạng thái</th>
+                      <th style="width:16%;text-align:right;">Đôn đốc</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-mg-remind"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
             <div class="stat-card">
               <div class="stat-label">Nhiệm vụ đã giao</div>
@@ -146,47 +189,6 @@
             <div class="stat-card" style="border-left-color:#d97706;">
               <div class="stat-label">Cần nhắc báo cáo</div>
               <div class="stat-value" id="mg-need-remind">0</div>
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">✅ Nhiệm vụ Chờ Xác nhận Kết quả</div>
-                <a href="./pages/reports.html" class="btn btn-outline btn-sm">Mở trang Xét duyệt →</a>
-              </div>
-              <div class="table-responsive">
-                <table class="data-table" style="min-width:460px;">
-                  <thead>
-                    <tr>
-                      <th style="width:46%;">Công việc / Nhiệm vụ</th>
-                      <th style="width:20%;">Cán bộ</th>
-                      <th style="width:18%;">Tiến độ</th>
-                      <th style="width:16%;text-align:right;">Xử lý</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-mg-confirm"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">📢 Nhiệm vụ Cần Nhắc Báo cáo Tiến độ</div>
-              </div>
-              <div class="table-responsive">
-                <table class="data-table" style="min-width:460px;">
-                  <thead>
-                    <tr>
-                      <th style="width:46%;">Công việc / Hạn hoàn thành</th>
-                      <th style="width:20%;">Cán bộ</th>
-                      <th style="width:18%;">Trạng thái</th>
-                      <th style="width:16%;text-align:right;">Đôn đốc</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-mg-remind"></tbody>
-                </table>
-              </div>
             </div>
           </div>
 
@@ -218,6 +220,38 @@
         <!-- 3. DASHBOARD DÀNH CHO USER (NGƯỜI THỰC HIỆN NHIỆM VỤ)                     -->
         <!-- ========================================================================= -->
         <div id="section-role-user" style="display: none;">
+
+
+          <div class="form-grid ui-dashboard-work" style="grid-template-columns: 2fr 1fr;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Công việc cần xử lý</div>
+                <a href="./task-create.html" class="btn btn-primary btn-sm">+ Tạo Công việc Mới</a>
+              </div>
+              <div class="table-responsive ui-dashboard-task-table">
+                <table class="data-table" role="table">
+                  <thead>
+                    <tr>
+                      <th style="width:48%;">Công việc / Nhiệm vụ</th>
+                      <th style="width:18%;white-space:nowrap;">Thời hạn</th>
+                      <th style="width:18%;min-width:125px;">Tiến độ</th>
+                      <th style="width:16%;white-space:nowrap;text-align:right;">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-us-tasks"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">🔔 Thông báo & Nhắc việc Mới</div>
+                <a href="./calendar.html" class="btn btn-outline btn-sm">📅 Mở Lịch</a>
+              </div>
+              <div id="box-us-notifications"></div>
+            </div>
+          </div>
+
           <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
             <div class="stat-card" style="border-left-color:#0f766e;">
               <div class="stat-label">Công việc cá nhân</div>
@@ -246,36 +280,6 @@
             <div class="stat-card" style="border-left-color:#0f2942;">
               <div class="stat-label">Tiến độ Cá nhân TB</div>
               <div class="stat-value" id="us-avg-progress">0%</div>
-            </div>
-          </div>
-
-          <div class="form-grid" style="grid-template-columns: 2fr 1fr;">
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">📋 Công việc Cá nhân & Nhiệm vụ Được giao Cần xử lý</div>
-                <a href="./pages/task-create.html" class="btn btn-primary btn-sm">+ Tạo Công việc Mới</a>
-              </div>
-              <div class="table-responsive">
-                <table class="data-table" style="min-width:540px;">
-                  <thead>
-                    <tr>
-                      <th style="width:48%;">Công việc / Nhiệm vụ</th>
-                      <th style="width:18%;white-space:nowrap;">Thời hạn</th>
-                      <th style="width:18%;min-width:125px;">Tiến độ</th>
-                      <th style="width:16%;white-space:nowrap;text-align:right;">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-us-tasks"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">🔔 Thông báo & Nhắc việc Mới</div>
-                <a href="./pages/calendar.html" class="btn btn-outline btn-sm">📅 Mở Lịch</a>
-              </div>
-              <div id="box-us-notifications"></div>
             </div>
           </div>
         </div>
@@ -383,25 +387,25 @@
     </div>
   </div>
 
-  <script src="./assets/js/api.js?v=20261207"></script>
-  <script src="./assets/js/app.js?v=20261207"></script>
-  <script src="./assets/js/tasks.js?v=20261207"></script>
-  <script src="./assets/js/directive-advisor.js?v=20261207"></script>
-  <script src="./assets/js/dashboard.js?v=20261207"></script>
+  <script src="../assets/js/api.js?v=20261207"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/tasks.js?v=20261207"></script>
+  <script src="../assets/js/directive-advisor.js?v=20261207"></script>
+  <script src="../assets/js/dashboard.js?v=20261207.3"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      const user = await App.initProtectedPage('dashboard', 'Bảng điều khiển & Thống kê');
+      const user = await App.initProtectedPage('dashboard', 'Tổng quan');
       if (!user) return;
 
       const now = new Date();
       document.getElementById('exp-month').value = now.toISOString().slice(0, 7);
       document.getElementById('exp-year').value = now.getFullYear();
 
-      await DashboardController.init();
-
       document.getElementById('form-export-report').addEventListener('submit', (e) => {
         DashboardController.executeExportReport(e);
       });
+
+      DashboardController.init();
     });
   </script>
 </body>

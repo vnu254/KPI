@@ -1,12 +1,14 @@
-const CACHE_NAME = 'qlcv-cache-v10';
+const CACHE_NAME = 'qlcv-cache-v18';
 const STATIC_ASSETS = [
   './',
   './login.html',
   './dashboard.html',
   './assets/css/style.css',
+  './assets/css/interface.css?v=2',
   './assets/js/api.js',
-  './assets/js/app.js',
-  './assets/js/kpi-export.js',
+  './assets/js/app.js?v=20261207.3',
+  './assets/js/dashboard.js?v=20261207.3',
+  './assets/js/kpi-export.js?v=20261207.5',
   './pages/kpi-monthly.html',
   './pages/directive-advisor.html',
   './assets/js/directive-advisor.js',

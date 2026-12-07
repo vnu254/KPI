@@ -11,8 +11,9 @@
   <link rel="stylesheet" href="../assets/css/style.css">
   <!-- Thư viện FullCalendar v6 qua CDN -->
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-calendar">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -23,15 +24,17 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">📅 Lịch Công việc Trực quan & Đồng bộ Google Calendar</div>
+              <div class="card-title">Lịch công việc</div>
               <small style="color:var(--slate-500);">
-                Chế độ: <strong>Đồng bộ một chiều chuẩn xác từ Web App sang Google Calendar</strong> (Giữ nguyên kỷ luật thời hạn nhiệm vụ)
+                Đồng bộ một chiều sang Google Calendar
               </small>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <span id="gmail-quota-badge" class="user-pill" style="font-size:12px;">Hạn mức Gmail: --</span>
+              <details class="ui-details ui-export"><summary>Đồng bộ lịch</summary>
+<div class="ui-export-options"><span id="gmail-quota-badge" class="user-pill" style="font-size:12px;">Hạn mức Gmail: --</span>
               <button class="btn btn-outline btn-sm" id="btn-test-gmail">📧 Gửi Email Kiểm thử</button>
-              <button class="btn btn-primary btn-sm" id="btn-sync-all-calendar">🔄 Đồng bộ Tất cả lên Google Calendar</button>
+              <button class="btn btn-primary btn-sm" id="btn-sync-all-calendar">🔄 Đồng bộ Tất cả lên Google Calendar</button></div>
+</details>
             </div>
           </div>
 
@@ -129,7 +132,7 @@
   </div>
 
   <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/calendar.js"></script>
   <script>

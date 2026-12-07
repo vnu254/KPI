@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Chi tiết Công việc & Báo cáo Nhiệm vụ</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-detail">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -57,7 +58,7 @@
             <!-- KHU VỰC GỬI BÁO CÁO KẾT QUẢ & LỊCH SỬ XÉT DUYỆT -->
             <div class="card">
               <div class="card-header">
-                <div class="card-title">📑 Báo cáo Tiến độ, Minh chứng & Kết quả Xét duyệt</div>
+                <div class="card-title">Báo cáo & minh chứng</div>
                 <button id="btn-show-quick-report" class="btn btn-primary btn-sm" style="display: none;" onclick="document.getElementById('box-quick-report').style.display='block'">
                   📤 + Gửi Báo cáo Kết quả Thực hiện
                 </button>
@@ -95,7 +96,7 @@
             <!-- KHU VỰC TRAO ĐỔI NỘI DUNG CÔNG VIỆC (COMMENTS) -->
             <div class="card">
               <div class="card-header">
-                <div class="card-title">💬 Khu vực Trao đổi & Hướng dẫn Thực hiện</div>
+                <div class="card-title">Trao đổi</div>
               </div>
               <div id="comments-list" style="max-height: 340px; overflow-y: auto; margin-bottom: 14px;"></div>
               <form id="form-comment">
@@ -128,7 +129,7 @@
 
             <div class="card">
               <div class="card-header">
-                <div class="card-title">🕒 Lịch sử Thao tác Nhiệm vụ</div>
+                <div class="card-title">Lịch sử công việc</div>
               </div>
               <div id="logs-list" style="max-height: 400px; overflow-y: auto;"></div>
             </div>
@@ -281,7 +282,7 @@
   </div>
 
   <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261120"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/reports.js"></script>
   <script>

@@ -10,6 +10,36 @@ const App = {
   unreadCount: 0,
   enabledPages: ['dashboard', 'tasks', 'directive', 'calendar', 'reports', 'notifications', 'users', 'profile', 'settings', 'kpi'],
 
+  scriptLoads: new Map(),
+
+  loadScript(url, isReady) {
+    if (isReady()) return Promise.resolve();
+    if (this.scriptLoads.has(url)) return this.scriptLoads.get(url);
+
+    const pending = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const fail = () => {
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error('Không tải được thư viện. Vui lòng kiểm tra kết nối và thử lại.'));
+      };
+      const timer = setTimeout(fail, 15000);
+      script.src = url;
+      script.onload = () => {
+        if (!isReady()) return fail();
+        clearTimeout(timer);
+        resolve();
+      };
+      script.onerror = fail;
+      document.head.append(script);
+    }).catch(error => {
+      this.scriptLoads.delete(url);
+      throw error;
+    });
+    this.scriptLoads.set(url, pending);
+    return pending;
+  },
+
   getRootPrefix() {
     return window.location.pathname.includes('/pages/') ? '../' : './';
   },
@@ -143,18 +173,20 @@ const App = {
           </div>
         </div>
         <div class="sidebar-nav">
-          <div class="nav-section-label">Điều hành chung</div>
+          <div class="nav-section-label">Công việc</div>
           <a href="${root}dashboard.html" data-page="dashboard" class="nav-item ${activeKey === 'dashboard' ? 'active' : ''}">📊 Bảng điều khiển</a>
           <a href="${root}pages/tasks.html" data-page="tasks" class="nav-item ${activeKey === 'tasks' ? 'active' : ''}">📋 Quản lý Công việc</a>
           ${isManagerOrAdmin ? `<a href="${root}pages/directive-advisor.html" data-page="directive" class="nav-item ${activeKey === 'directive' ? 'active' : ''}">🧭 Gợi ý Chỉ đạo</a>` : ''}
           <a href="${root}pages/calendar.html" data-page="calendar" class="nav-item ${activeKey === 'calendar' ? 'active' : ''}">📅 Lịch công việc</a>
+          <div class="nav-section-label">Báo cáo & KPI</div>
           <a href="${root}pages/reports.html" data-page="reports" class="nav-item ${activeKey === 'reports' ? 'active' : ''}">📈 Báo cáo & Đánh giá</a>
           <a href="${root}pages/kpi-monthly.html" data-page="kpi" class="nav-item ${activeKey === 'kpi' ? 'active' : ''}">🏅 Đánh giá KPI</a>
+          <div class="nav-section-label">Thông báo</div>
           <a href="${root}pages/notifications.html" data-page="notifications" class="nav-item ${activeKey === 'notifications' ? 'active' : ''}">
             🔔 Thông báo & Zalo ${badgeHtml}
           </a>
 
-          <div class="nav-section-label">Tổ chức & Hệ thống</div>
+          <div class="nav-section-label">Quản trị & tài khoản</div>
           ${isManagerOrAdmin ? `<a href="${root}pages/users.html" data-page="users" class="nav-item ${activeKey === 'users' ? 'active' : ''}">👥 Quản lý Cán bộ & Đơn vị</a>` : ''}
           <a href="${root}pages/profile.html" data-page="profile" class="nav-item ${activeKey === 'profile' ? 'active' : ''}">👤 Hồ sơ & Zalo Bot</a>
           ${isAdmin ? `<a href="${root}pages/settings.html" data-page="settings" class="nav-item ${activeKey === 'settings' ? 'active' : ''}">⚙️ Cài đặt Hệ thống</a>` : ''}

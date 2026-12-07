@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Công việc & Nhiệm vụ Định kỳ</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261207">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-tasks">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -20,14 +21,133 @@
 
         <!-- THANH CHUYỂN ĐỔI TAB: DANH SÁCH NHIỆM VỤ vs CHUỖI ĐỊNH KỲ & NGÀY NGHỈ LỄ -->
         <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
-          <button class="btn btn-primary" id="tab-btn-tasks">📋 Danh sách Nhiệm vụ Thực hiện</button>
-          <button class="btn btn-outline" id="tab-btn-recurring">🔁 Quản lý Chuỗi Nhiệm vụ Định kỳ & Ngày nghỉ lễ</button>
+          <button class="btn btn-primary" id="tab-btn-tasks">Công việc</button>
+          <button class="btn btn-outline" id="tab-btn-recurring">Định kỳ & ngày nghỉ</button>
         </div>
 
         <!-- ========================================================================= -->
         <!-- PHẦN 1: DANH SÁCH NHIỆM VỤ & BỘ LỌC ĐA CHIỀU                              -->
         <!-- ========================================================================= -->
         <div id="section-tasks-view">
+          <div class="card ui-task-toolbar">
+            <div class="card-header">
+              <div class="card-title" id="list-card-title">Danh sách công việc</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="./task-create.html" class="btn btn-primary">+ Tạo công việc</a>
+                <details class="ui-task-more"><summary>Thao tác khác</summary><div class="ui-task-more-actions">
+                <a href="./task-create.html?mode=recurring" class="btn btn-outline">🔁 + Tạo Chuỗi Định kỳ</a>
+                <a href="./directive-advisor.html" id="btn-open-directive" class="btn btn-outline" style="display:none; border-color:#2563eb; color:#1d4ed8;" title="Phân tích việc cấp dưới & gợi ý nhiệm vụ chỉ đạo">
+                  🧭 Gợi ý Chỉ đạo
+                  <span id="badge-directive-l1" style="display:none; background:#dc2626; color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px;">0</span>
+                </a>
+                <button class="btn btn-danger btn-sm" id="btn-purge-cancelled" style="display: none;">🗑️ Xóa tất cả việc đã hủy (<span id="cnt-cancelled-purge">0</span>)</button>
+                <button class="btn btn-outline btn-sm" id="btn-toggle-trash">🗑️ Xem thùng rác</button>
+                </div></details>
+              </div>
+            </div>
+
+            <details class="ui-task-filter"><summary>Bộ lọc công việc</summary>
+<div class="form-grid"><div class="form-group">
+                <label class="form-label">Từ khóa</label>
+                <input type="text" id="flt-keyword" class="form-control" placeholder="Mã NV, tên, mã REC...">
+              </div>
+<div class="form-group">
+                <label class="form-label">Trạng thái</label>
+                <select id="flt-status" class="form-control">
+                  <option value="ALL">Tất cả trạng thái</option>
+                  <option value="PENDING">Chưa tiếp nhận</option>
+                  <option value="ACCEPTED">Đã tiếp nhận</option>
+                  <option value="IN_PROGRESS">Đang thực hiện</option>
+                  <option value="WAITING_REPORT">Chờ báo cáo</option>
+                  <option value="REPORTED">Đã báo cáo</option>
+                  <option value="WAITING_CONFIRM">Chờ xác nhận</option>
+                  <option value="COMPLETED">Hoàn thành</option>
+                  <option value="OVERDUE">Quá hạn</option>
+                  <option value="PAUSED">Tạm dừng</option>
+                  <option value="CANCELLED">Đã hủy</option>
+                </select>
+              </div>
+<div class="form-group">
+                <label class="form-label">Hạn từ ngày</label>
+                <input type="date" id="flt-from" class="form-control">
+              </div>
+<div class="form-group">
+                <label class="form-label">Hạn đến ngày</label>
+                <input type="date" id="flt-to" class="form-control">
+              </div></div>
+<details class="ui-details "><summary>Bộ lọc khác</summary>
+<div class="form-grid"><div class="form-group">
+                <label class="form-label">Phân loại nguồn</label>
+                <select id="flt-category" class="form-control">
+                  <option value="ALL">Tất cả phân loại</option>
+                  <option value="PERSONAL">Công việc cá nhân</option>
+                  <option value="ASSIGNED">Nhiệm vụ được giao</option>
+                  <option value="GROUP">Nhiệm vụ nhóm</option>
+                </select>
+              </div>
+<div class="form-group">
+                <label class="form-label">Tính chất</label>
+                <select id="flt-nature" class="form-control">
+                  <option value="ALL">Tất cả tính chất</option>
+                  <option value="REGULAR">Thường xuyên</option>
+                  <option value="ADHOC">Đột xuất</option>
+                  <option value="PERIODIC">🔁 Định kỳ</option>
+                </select>
+              </div>
+<div class="form-group">
+                <label class="form-label">Mức độ ưu tiên</label>
+                <select id="flt-priority" class="form-control">
+                  <option value="ALL">Tất cả mức độ</option>
+                  <option value="URGENT">Khẩn cấp</option>
+                  <option value="HIGH">Cao</option>
+                  <option value="MEDIUM">Trung bình</option>
+                  <option value="LOW">Thấp</option>
+                </select>
+              </div>
+<div class="form-group">
+                <label class="form-label">Bộ phận / Đơn vị</label>
+                <select id="flt-group" class="form-control">
+                  <option value="ALL">Tất cả đơn vị</option>
+                </select>
+              </div>
+<div class="form-group">
+                <label class="form-label">Người thực hiện</label>
+                <select id="flt-assignee" class="form-control">
+                  <option value="ALL">Tất cả cán bộ</option>
+                </select>
+              </div></div>
+
+</details>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button class="btn btn-outline btn-sm" id="btn-reset-filter">Đặt lại</button>
+              <button class="btn btn-primary btn-sm" id="btn-apply-filter">🔍 Lọc danh sách</button>
+            </div>
+            </details>
+            <!-- Bảng hiển thị trên Máy tính / Tablet / Điện thoại xoay ngang (8 cột gộp gọn) -->
+            <div class="table-responsive desktop-tasks-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 32%;">Công việc / Nhiệm vụ</th>
+                    <th>Người giao</th>
+                    <th>Người thực hiện</th>
+                    <th style="white-space:nowrap;">Thời hạn</th>
+                    <th>Ưu tiên</th>
+                    <th style="min-width:115px;">Tiến độ</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-tasks">
+                  <tr><td colspan="8" style="text-align:center;padding:24px;">Đang tải dữ liệu...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Giao diện Thẻ gọn (Card View) tự động kích hoạt khi cầm Điện thoại dọc -->
+            <div id="mobile-tasks-cards" class="mobile-task-cards"></div>
+          </div>
+
           <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
             <div class="stat-card">
               <div class="stat-label">Tổng số Công việc</div>
@@ -53,128 +173,6 @@
               <div class="stat-label">Quá hạn</div>
               <div class="stat-value" id="st-overdue" style="color: var(--danger);">0</div>
             </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">Bộ lọc & Tìm kiếm Nhiệm vụ</div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <a href="./task-create.html" class="btn btn-primary">+ Tạo Công việc / Giao Nhiệm vụ</a>
-                <a href="./task-create.html?mode=recurring" class="btn btn-outline">🔁 + Tạo Chuỗi Định kỳ</a>
-                <a href="./directive-advisor.html" id="btn-open-directive" class="btn btn-outline" style="display:none; border-color:#2563eb; color:#1d4ed8;" title="Phân tích việc cấp dưới & gợi ý nhiệm vụ chỉ đạo">
-                  🧭 Gợi ý Chỉ đạo
-                  <span id="badge-directive-l1" style="display:none; background:#dc2626; color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px;">0</span>
-                </a>
-                <button class="btn btn-danger btn-sm" id="btn-purge-cancelled" style="display: none;">🗑️ Xóa tất cả việc đã hủy (<span id="cnt-cancelled-purge">0</span>)</button>
-                <button class="btn btn-outline btn-sm" id="btn-toggle-trash">🗑️ Xem thùng rác</button>
-              </div>
-            </div>
-
-            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-              <div class="form-group">
-                <label class="form-label">Từ khóa</label>
-                <input type="text" id="flt-keyword" class="form-control" placeholder="Mã NV, tên, mã REC...">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Phân loại nguồn</label>
-                <select id="flt-category" class="form-control">
-                  <option value="ALL">Tất cả phân loại</option>
-                  <option value="PERSONAL">Công việc cá nhân</option>
-                  <option value="ASSIGNED">Nhiệm vụ được giao</option>
-                  <option value="GROUP">Nhiệm vụ nhóm</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Tính chất</label>
-                <select id="flt-nature" class="form-control">
-                  <option value="ALL">Tất cả tính chất</option>
-                  <option value="REGULAR">Thường xuyên</option>
-                  <option value="ADHOC">Đột xuất</option>
-                  <option value="PERIODIC">🔁 Định kỳ</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Trạng thái</label>
-                <select id="flt-status" class="form-control">
-                  <option value="ALL">Tất cả trạng thái</option>
-                  <option value="PENDING">Chưa tiếp nhận</option>
-                  <option value="ACCEPTED">Đã tiếp nhận</option>
-                  <option value="IN_PROGRESS">Đang thực hiện</option>
-                  <option value="WAITING_REPORT">Chờ báo cáo</option>
-                  <option value="REPORTED">Đã báo cáo</option>
-                  <option value="WAITING_CONFIRM">Chờ xác nhận</option>
-                  <option value="COMPLETED">Hoàn thành</option>
-                  <option value="OVERDUE">Quá hạn</option>
-                  <option value="PAUSED">Tạm dừng</option>
-                  <option value="CANCELLED">Đã hủy</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Mức độ ưu tiên</label>
-                <select id="flt-priority" class="form-control">
-                  <option value="ALL">Tất cả mức độ</option>
-                  <option value="URGENT">Khẩn cấp</option>
-                  <option value="HIGH">Cao</option>
-                  <option value="MEDIUM">Trung bình</option>
-                  <option value="LOW">Thấp</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Bộ phận / Đơn vị</label>
-                <select id="flt-group" class="form-control">
-                  <option value="ALL">Tất cả đơn vị</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Người thực hiện</label>
-                <select id="flt-assignee" class="form-control">
-                  <option value="ALL">Tất cả cán bộ</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Hạn từ ngày</label>
-                <input type="date" id="flt-from" class="form-control">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Hạn đến ngày</label>
-                <input type="date" id="flt-to" class="form-control">
-              </div>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
-              <button class="btn btn-outline btn-sm" id="btn-reset-filter">Đặt lại</button>
-              <button class="btn btn-primary btn-sm" id="btn-apply-filter">🔍 Lọc danh sách</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" id="list-card-title">Danh sách Công việc & Nhiệm vụ hiện hành</div>
-            </div>
-
-            <!-- Bảng hiển thị trên Máy tính / Tablet / Điện thoại xoay ngang (8 cột gộp gọn) -->
-            <div class="table-responsive desktop-tasks-table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th style="width: 32%;">Công việc / Nhiệm vụ</th>
-                    <th>Người giao</th>
-                    <th>Người thực hiện</th>
-                    <th style="white-space:nowrap;">Thời hạn</th>
-                    <th>Ưu tiên</th>
-                    <th style="min-width:115px;">Tiến độ</th>
-                    <th>Trạng thái</th>
-                    <th style="text-align:right;">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-tasks">
-                  <tr><td colspan="8" style="text-align:center;padding:24px;">Đang tải dữ liệu...</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Giao diện Thẻ gọn (Card View) tự động kích hoạt khi cầm Điện thoại dọc -->
-            <div id="mobile-tasks-cards" class="mobile-task-cards"></div>
           </div>
         </div>
 
@@ -325,12 +323,13 @@
   </div>
 
   <script src="../assets/js/api.js?v=20261207"></script>
-  <script src="../assets/js/app.js?v=20261207"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script src="../assets/js/tasks.js?v=20261207"></script>
   <script src="../assets/js/directive-advisor.js?v=20261207"></script>
   <script>
     let viewingTrash = false;
     let currentTasks = [];
+    let taskRequestVersion = 0;
     let currentSeriesList = [];
     let directiveRefMap = {};
 
@@ -511,6 +510,7 @@
     }
 
     async function fetchAndRenderTasks() {
+      const requestVersion = ++taskRequestVersion;
       const filters = {
         keyword: document.getElementById('flt-keyword').value.trim(),
         category: document.getElementById('flt-category').value,
@@ -524,11 +524,22 @@
         includeDeleted: viewingTrash
       };
 
-      const res = await ApiClient.call('tasks.list', filters);
-      if (!res.success) {
-        App.toast(res.message, 'error');
+      let res;
+      try {
+        res = await ApiClient.call('tasks.list', filters);
+        if (!res.success) throw new Error(res.message);
+      } catch (error) {
+        if (requestVersion === taskRequestVersion) {
+          App.toast(error.message, 'error');
+          const table = document.getElementById('tbody-tasks');
+          const loading = table.querySelector('td[colspan]');
+          if (!currentTasks.length && loading) loading.textContent = 'Không tải được công việc. Hãy thử lọc lại.';
+          const cards = document.getElementById('mobile-tasks-cards');
+          if (!currentTasks.length) cards.textContent = 'Không tải được công việc. Hãy thử lọc lại.';
+        }
         return;
       }
+      if (requestVersion !== taskRequestVersion) return;
 
       currentTasks = res.data.tasks || [];
       const sum = res.data.summary || {};
@@ -540,8 +551,8 @@
       document.getElementById('st-completed').textContent = sum.completed || 0;
       document.getElementById('st-overdue').textContent = sum.overdue || 0;
       document.getElementById('list-card-title').textContent = viewingTrash
-        ? 'Thùng rác Công việc & Nhiệm vụ đã xóa mềm'
-        : 'Danh sách Công việc & Nhiệm vụ hiện hành';
+        ? 'Thùng rác'
+        : 'Danh sách công việc';
 
       const purgeBtn = document.getElementById('btn-purge-cancelled');
       const purgeCount = Number(sum.cancelledDeletable) || 0;
@@ -681,19 +692,23 @@
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
-      const user = await App.initProtectedPage('tasks', 'Quản lý Công việc & Nhiệm vụ Định kỳ');
+      const user = await App.initProtectedPage('tasks', 'Công việc');
       if (!user) return;
 
-      await loadFilterOptions();
-      // Chạy ngầm không chặn luồng chính để lấy số gợi ý Lớp 1 và bản đồ tiến độ Cha-Con
-      loadDirectiveContextSafe(user);
-
       const params = new URLSearchParams(window.location.search);
+      const status = params.get('status');
+      const statusFilter = document.getElementById('flt-status');
+      if (Array.from(statusFilter.options).some(option => option.value === status)) {
+        statusFilter.value = status;
+        statusFilter.closest('details').open = true;
+      }
       if (params.get('tab') === 'recurring') {
         switchMainTab('recurring');
       } else {
-        await fetchAndRenderTasks();
+        fetchAndRenderTasks();
       }
+      loadFilterOptions().catch(error => App.toast(error.message, 'error'));
+      loadDirectiveContextSafe(user);
 
       document.getElementById('tab-btn-tasks').addEventListener('click', () => switchMainTab('tasks'));
       document.getElementById('tab-btn-recurring').addEventListener('click', () => switchMainTab('recurring'));

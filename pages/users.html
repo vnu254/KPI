@@ -10,8 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Cán bộ & Đơn vị</title>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-users">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -21,7 +22,7 @@
         <!-- BẢNG 1: DANH SÁCH TÀI KHOẢN CÁN BỘ -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Danh sách Tài khoản Cán bộ & Phân quyền</div>
+            <div class="card-title">Cán bộ</div>
             <div style="display: flex; gap: 8px;" id="admin-toolbar">
               <button class="btn btn-primary btn-sm" id="btn-open-create-user">+ Tạo Tài khoản Mới</button>
               <button class="btn btn-outline btn-sm" id="btn-open-create-group">+ Thêm Bộ phận / Đơn vị</button>
@@ -49,7 +50,7 @@
         <!-- BẢNG 2: DANH MỤC NHÓM / BỘ PHẬN / ĐƠN VỊ -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Danh mục Nhóm / Bộ phận / Đơn vị</div>
+            <div class="card-title">Đơn vị</div>
           </div>
           <div class="table-responsive">
             <table class="data-table">
@@ -166,7 +167,7 @@
   </div>
 
   <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script>
     let allUsersList = [];
     let allGroupsList = [];

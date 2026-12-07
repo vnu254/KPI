@@ -13,6 +13,22 @@ const KpiExporter = {
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   },
 
+  kpiRatingRules: [
+    [90, 'Hoàn thành xuất sắc nhiệm vụ'],
+    [70, 'Hoàn thành tốt nhiệm vụ'],
+    [50, 'Hoàn thành nhiệm vụ'],
+  ],
+
+  getKpiRating(totalScore) {
+    const match = this.kpiRatingRules.find(([min]) => totalScore >= min);
+    return match ? match[1] : 'Không hoàn thành nhiệm vụ';
+  },
+
+  kpiPercentFormat(value) {
+    const decimals = (this.fmtNum(value).split('.')[1] || '').length;
+    return decimals ? '0.' + '0'.repeat(decimals) + '%' : '0%';
+  },
+
   fmtNum(n) {
     const val = Number(n);
     if (isNaN(val)) return '';
@@ -40,24 +56,54 @@ const KpiExporter = {
   /* =========================================================================
    * PHẦN 1: XUẤT FILE WORD (.doc) KHỔ A4 NGANG - FONT TIMES NEW ROMAN
    * ========================================================================= */
-  buildCommonHeaderHtml(summary, titleText, fullName, position) {
+  getKpiFormHeader(data) {
+    const fields = data.kpiForm || {};
+    const summary = data.summary || {};
+    const user = data.user || {};
+    const period = /^(\d{4})-(\d{2})$/.exec(data.periodMonth || '');
+    const signingDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fields.date || '');
+    const periodStart = /^(\d{4})-(\d{2})/.exec(data.fromDate || '');
+    const monthSource = signingDate || period || periodStart;
+    const currentDate = new Date();
+    const label = period ? `THÁNG ${Number(period[2])}` : (data.periodLabel || 'THÁNG ...');
+    return {
+      title: fields.title || `BIỂU TÍNH ĐIỂM THEO CHỈ SỐ ĐÁNH GIÁ HIỆU QUẢ CÔNG VIỆC (KPI) CÁ NHÂN ${label}`,
+      fullName: fields.fullName || user.Full_Name || '',
+      position: fields.position || user.Position || '',
+      committee: String(summary.Party_Committee || '').replace(/^ĐẢNG BỘ\s+/i, '') || '.....................',
+      cell: String(summary.Party_Cell || '').replace(/^CHI BỘ\s+/i, '') || '...............',
+      dateText: `${summary.Location_Name || 'Quảng Trị'}, ngày ${signingDate ? Number(signingDate[3]) : '\u00a0\u00a0\u00a0'} tháng ${monthSource ? Number(monthSource[2]) : currentDate.getMonth() + 1} năm ${monthSource ? monthSource[1] : currentDate.getFullYear()}`,
+    };
+  },
+
+  kpiSummaryLabels() {
+    return [
+      'A = Tổng KPI số lượng thực tế / Tổng KPI số lượng quy đổi × 100%.',
+      'B = Tổng KPI chất lượng thực tế / Tổng KPI chất lượng quy đổi × 100%.',
+      'C = Tổng KPI tiến độ thực tế / Tổng KPI tiến độ quy đổi × 100%.',
+      'D = Tổng KPI lãnh đạo, chỉ đạo điều hành thực tế / Tổng KPI lãnh đạo, chỉ đạo điều hành quy đổi × 100%.',
+      'KPI kết quả thực hiện nhiệm vụ = (A + B + C + D) / 4.',
+    ];
+  },
+
+  buildCommonHeaderHtml(summary, titleText, fullName, position, kpiHeader) {
     const now = new Date();
     const s = summary || {};
-    const partyCommittee = this.esc(s.Party_Committee || '.....................');
-    const partyCell = this.esc(s.Party_Cell || '...............');
+    const partyCommittee = this.esc(kpiHeader ? kpiHeader.committee : (s.Party_Committee || '.....................'));
+    const partyCell = this.esc(kpiHeader ? kpiHeader.cell : (s.Party_Cell || '...............'));
     const loc = this.esc(s.Location_Name || 'Quảng Trị');
 
     return `
       <table style="width:100%; border:none; border-collapse:collapse; margin-bottom:10pt;">
         <tr>
           <td style="width:45%; text-align:center; vertical-align:top; border:none; font-size:12pt;">
-            <div>ĐẢNG ỦY ${partyCommittee}</div>
+            <div>ĐẢNG BỘ ${partyCommittee}</div>
             <div style="font-weight:bold;">CHI BỘ ${partyCell}</div>
             <div>*</div>
           </td>
           <td style="width:55%; text-align:center; vertical-align:top; border:none; font-size:12pt;">
             <div style="font-weight:bold; text-decoration:underline;">ĐẢNG CỘNG SẢN VIỆT NAM</div>
-            <div style="font-style:italic; margin-top:6pt;">${loc}, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}</div>
+            <div style="font-style:italic; margin-top:${kpiHeader ? 12 : 6}pt;">${kpiHeader ? this.esc(kpiHeader.dateText) : `${loc}, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`}</div>
           </td>
         </tr>
       </table>
@@ -126,7 +172,7 @@ const KpiExporter = {
             <div style="font-weight:bold;">${this.esc(user.Full_Name)}</div>
           </td>
           <td style="width:50%; text-align:center; vertical-align:top; border:none; font-size:12pt;">
-            <div style="font-weight:bold;">T/M CẤP ỦY (CHI BỘ)</div>
+            <div style="font-weight:bold;">T/M CHI BỘ</div>
             <div>BÍ THƯ</div>
             <div style="height:45pt;"></div>
             <div style="font-weight:bold;">${this.esc(summary.Secretary_Name || '................................')}</div>
@@ -141,13 +187,10 @@ const KpiExporter = {
   exportKpiWord(data, selectedItems, calc) {
     const user = (data && data.user) || {};
     const summary = (data && data.summary) || {};
-    const label = (data && (data.periodLabel || `THÁNG ${data.periodMonth || '...'}`)) || 'THÁNG ...';
-    const headerHtml = this.buildCommonHeaderHtml(
-      summary,
-      `BIỂU TÍNH ĐIỂM THEO CHỈ SỐ ĐÁNH GIÁ HIỆU QUẢ CÔNG VIỆC (KPI) CÁ NHÂN ${label}`,
-      user.Full_Name,
-      user.Position
-    );
+    const header = this.getKpiFormHeader(data || {});
+    const headerHtml = this.buildCommonHeaderHtml(summary, header.title, header.fullName, header.position, header);
+    const labels = this.kpiSummaryLabels();
+    const pct = value => `${this.fmtNum(Number(value) || 0)}%`;
 
     const rowsHtml = (selectedItems || []).map((item, idx) => {
       const c4 = Number(item.Plan_Quantity) || 0;
@@ -224,36 +267,38 @@ const KpiExporter = {
             <td style="text-align:center;">${this.fmtNum(calc.sum4)}</td>
             <td></td><td></td>
             <td style="text-align:center;">${this.fmtNum(calc.sum7)}</td>
-            <td style="text-align:center;">${this.fmtNum(calc.sum8)}</td>
+            <td></td>
             <td style="text-align:center;">${this.fmtNum(calc.sum9)}</td>
-            <td style="text-align:center;">${this.fmtNum(calc.sum10)}</td>
+            <td></td>
             <td style="text-align:center;">${this.fmtNum(calc.sum11)}</td>
-            <td style="text-align:center;">${this.fmtNum(calc.sum12)}</td>
+            <td></td>
             <td style="text-align:center;">${this.fmtNum(calc.sum13)}</td>
-            <td style="text-align:center;">${this.fmtNum(calc.sum14)}</td>
+            <td></td>
             <td style="text-align:center;">${this.fmtNum(calc.sum15)}</td>
             <td></td>
           </tr>
           <tr style="font-weight:bold;">
             <td></td><td>Tổng %</td>
             <td></td><td></td><td></td><td></td><td></td><td></td>
-            <td style="text-align:center;">${calc.A}%</td><td></td>
-            <td style="text-align:center;">${calc.B}%</td><td></td>
-            <td style="text-align:center;">${calc.C}%</td><td></td>
-            <td style="text-align:center;">${calc.D}%</td><td></td>
+            <td style="text-align:center;">${pct(calc.A)}</td><td></td>
+            <td style="text-align:center;">${pct(calc.B)}</td><td></td>
+            <td style="text-align:center;">${pct(calc.C)}</td><td></td>
+            <td style="text-align:center;">${pct(calc.D)}</td><td></td>
           </tr>
         </tbody>
       </table>
 
       <div style="margin-top:12pt; font-size:11.5pt; line-height:1.5; page-break-inside:avoid;">
         <table style="width:100%; border:none; border-collapse:collapse;">
-          <tr><td style="border:none; width:74%;">- A = Tổng KPI số lượng thực tế / Tổng KPI số lượng quy đổi × 100%.</td><td style="border:none; font-weight:bold;">${calc.A} %</td></tr>
-          <tr><td style="border:none;">- B = Tổng KPI chất lượng thực tế / Tổng KPI chất lượng quy đổi × 100%.</td><td style="border:none; font-weight:bold;">${calc.B} %</td></tr>
-          <tr><td style="border:none;">- C = Tổng KPI tiến độ thực tế / Tổng KPI tiến độ quy đổi × 100%.</td><td style="border:none; font-weight:bold;">${calc.C} %</td></tr>
-          <tr><td style="border:none;">- D = Tổng KPI lãnh đạo, chỉ đạo điều hành thực tế / Tổng KPI lãnh đạo, chỉ đạo điều × 100%.</td><td style="border:none; font-weight:bold;">${calc.D} %</td></tr>
-          <tr><td style="border:none;">- KPI kết quả thực hiện nhiệm vụ (%) = (A + B + C + D) / 4.</td><td style="border:none; font-weight:bold;">${calc.kpiAvg} %</td></tr>
-          <tr><td style="border:none;">- Tổng điểm đánh giá = (Tiêu chí chung không quá 30 điểm: <b>${calc.generalScore}</b>) + KPI (%) × 70 điểm.</td><td style="border:none; font-weight:bold;">${calc.totalFinal} điểm</td></tr>
-          <tr><td style="border:none; font-weight:bold;">- Tự nhận mức xếp loại chất lượng cán bộ</td><td style="border:none; font-weight:bold;">${this.esc(calc.ratingLevel)}</td></tr>
+          ${[calc.sum9, calc.sum11, calc.sum13, calc.sum15].map((value, index) => `
+            <tr>
+              <td style="border:none; width:67%;">${labels[index]}</td>
+              <td style="border:none; width:11%; text-align:center;">${this.fmtNum(value)}</td>
+              <td style="border:none; width:22%; text-align:left;">${pct([calc.A, calc.B, calc.C, calc.D][index])}</td>
+            </tr>`).join('')}
+          <tr><td style="border:none;">${labels[4]}</td><td style="border:none; text-align:center;">${pct(calc.kpiAvg)}</td><td style="border:none;"></td></tr>
+          <tr><td style="border:none;">Điểm kết quả thực hiện nhiệm vụ = Điểm tiêu chí chung (${this.fmtNum(calc.generalScore)}đ) + KPI (%) × 70 điểm.</td><td style="border:none; text-align:center;">${this.fmtNum(calc.totalFinal)}</td><td style="border:none;"></td></tr>
+          <tr><td style="border:none; font-weight:bold;">Tự nhận mức xếp loại chất lượng cán bộ</td><td colspan="2" style="border:none; font-weight:bold;">${this.esc(calc.ratingLevel)}</td></tr>
         </table>
         <table style="width:100%; border:none; margin-top:14pt;">
           <tr>
@@ -272,6 +317,26 @@ const KpiExporter = {
   },
 
   downloadWordDoc(innerBodyHtml, filename) {
+    // Word nhập tập tin .doc dạng HTML. Khai báo đường viền trực tiếp trên
+    // từng ô để Word giữ cả đường kẻ bên trong, kể cả ở các ô gộp.
+    const body = document.createElement('template');
+    body.innerHTML = innerBodyHtml;
+    for (const table of body.content.querySelectorAll('table.data-tbl')) {
+      table.setAttribute('border', '1');
+      table.setAttribute('cellspacing', '0');
+      table.setAttribute('rules', 'all');
+      table.setAttribute('bordercolor', '#000000');
+      const width = table.classList.contains('kpi-tbl') ? '1pt' : '1.5pt';
+      table.setAttribute('style', `border-collapse:collapse;border:solid #000000 ${width};mso-border-alt:solid windowtext ${width};mso-border-insideh:${width} solid windowtext;mso-border-insidev:${width} solid windowtext;`);
+      for (const cell of table.querySelectorAll('th, td')) {
+        const style = cell.getAttribute('style');
+        cell.setAttribute('style', [
+          style?.trim().replace(/;+$/, ''),
+          ...['top', 'right', 'bottom', 'left'].map(side => `border-${side}:solid #000000 ${width}`),
+          `mso-border-alt:solid windowtext ${width}`,
+        ].filter(Boolean).join(';'));
+      }
+    }
     const fullHtml = `
       <html xmlns:o="urn:schemas-microsoft-com:office:office"
             xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -288,13 +353,13 @@ const KpiExporter = {
           body { font-family: "Times New Roman", serif; font-size: 11pt; color: #000; }
           table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
           table.kpi-tbl { font-size: 9.5pt; }
-          table.data-tbl th, table.data-tbl td { border: 1px solid #000; padding: 4pt 3pt; vertical-align: middle; }
+          table.data-tbl th, table.data-tbl td { border: 1.5pt solid #000; padding: 4pt 3pt; vertical-align: middle; }
           table.data-tbl thead { display: table-header-group; }
           table.data-tbl tr { page-break-inside: avoid; }
           table.data-tbl th { text-align: center; font-weight: bold; }
         </style>
       </head>
-      <body><div class="Section1">${innerBodyHtml}</div></body>
+      <body><div class="Section1">${body.innerHTML}</div></body>
       </html>
     `;
     const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword;charset=utf-8' });
@@ -349,7 +414,7 @@ const KpiExporter = {
     const fontBase = { name: 'Times New Roman', sz: 11 };
     const lastCol = includeRepeatCols ? 11 : 9;
 
-    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG ỦY ${s.Party_Committee || '.....................'}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG BỘ ${s.Party_Committee || '.....................'}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 0, 5, { t: 's', v: 'ĐẢNG CỘNG SẢN VIỆT NAM', s: { font: { ...fontBase, sz: 12, bold: true, underline: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 1, 0, { t: 's', v: `CHI BỘ ${s.Party_Cell || '...............'}`, s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 1, 5, { t: 's', v: `${s.Location_Name || 'Quảng Trị'}, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`, s: { font: { ...fontBase, sz: 12, italic: true }, alignment: { horizontal: 'center' } } });
@@ -419,7 +484,7 @@ const KpiExporter = {
 
     const sigRow = 8 + items.length + 2;
     this._setCell(ws, sigRow, 0, { t: 's', v: 'NGƯỜI LẬP', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
-    this._setCell(ws, sigRow, 5, { t: 's', v: 'T/M CẤP ỦY (CHI BỘ)', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, sigRow, 5, { t: 's', v: 'T/M CHI BỘ', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, sigRow + 1, 5, { t: 's', v: 'BÍ THƯ', s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, sigRow + 5, 0, { t: 's', v: user.Full_Name || '', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, sigRow + 5, 5, { t: 's', v: s.Secretary_Name || '..............................', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
@@ -501,26 +566,24 @@ const KpiExporter = {
     }
 
     const user = (data && data.user) || {};
-    const s = (data && data.summary) || {};
-    const label = (data && (data.periodLabel || `THÁNG ${data.periodMonth || '...'}`)) || 'THÁNG ...';
-    const now = new Date();
+    const header = this.getKpiFormHeader(data || {});
     const ws = {};
     const merges = [];
     const fontBase = { name: 'Times New Roman', sz: 10 };
     const border = this._borderThin();
 
-    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG ỦY ${s.Party_Committee || '.....................'}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG BỘ ${header.committee}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 0, 7, { t: 's', v: 'ĐẢNG CỘNG SẢN VIỆT NAM', s: { font: { ...fontBase, sz: 12, bold: true, underline: true }, alignment: { horizontal: 'center' } } });
-    this._setCell(ws, 1, 0, { t: 's', v: `CHI BỘ ${s.Party_Cell || '...............'}`, s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
-    this._setCell(ws, 1, 7, { t: 's', v: `${s.Location_Name || 'Quảng Trị'}, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`, s: { font: { ...fontBase, sz: 12, italic: true }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, 1, 0, { t: 's', v: `CHI BỘ ${header.cell}`, s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, 2, 7, { t: 's', v: header.dateText, s: { font: { ...fontBase, sz: 12, italic: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 2, 0, { t: 's', v: '*', s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
-    this._setCell(ws, 3, 0, { t: 's', v: `BIỂU TÍNH ĐIỂM THEO CHỈ SỐ ĐÁNH GIÁ HIỆU QUẢ CÔNG VIỆC (KPI) CÁ NHÂN ${label}`, s: { font: { ...fontBase, sz: 13, bold: true }, alignment: { horizontal: 'center' } } });
-    this._setCell(ws, 4, 1, { t: 's', v: `Họ và tên: ${user.Full_Name || ''}`, s: { font: { ...fontBase, sz: 11 } } });
-    this._setCell(ws, 5, 1, { t: 's', v: `Chức vụ: ${user.Position || ''}`, s: { font: { ...fontBase, sz: 11 } } });
+    this._setCell(ws, 3, 0, { t: 's', v: header.title, s: { font: { ...fontBase, sz: 13, bold: true }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } } });
+    this._setCell(ws, 4, 1, { t: 's', v: `Họ và tên: ${header.fullName}`, s: { font: { ...fontBase, sz: 11 } } });
+    this._setCell(ws, 5, 1, { t: 's', v: `Chức vụ: ${header.position}`, s: { font: { ...fontBase, sz: 11 } } });
 
     merges.push(
       { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 0, c: 7 }, e: { r: 0, c: 15 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 1, c: 7 }, e: { r: 1, c: 15 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 2, c: 7 }, e: { r: 2, c: 15 } },
       { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }, { s: { r: 3, c: 0 }, e: { r: 3, c: 15 } },
       { s: { r: 4, c: 1 }, e: { r: 4, c: 15 } }, { s: { r: 5, c: 1 }, e: { r: 5, c: 15 } }
     );
@@ -583,18 +646,18 @@ const KpiExporter = {
       this._setCell(ws, rIdx, 0, { t: 'n', v: idx + 1, s: tdCenter });
       this._setCell(ws, rIdx, 1, { t: 's', v: it.Title || '', s: tdLeft });
       this._setCell(ws, rIdx, 2, { t: 's', v: it.Product_Name || '', s: tdLeft });
-      this._setCell(ws, rIdx, 3, { t: 'n', v: c4, z: '0.##', s: tdCenter });
+      this._setCell(ws, rIdx, 3, { t: 'n', v: c4, z: 'General', s: tdCenter });
       this._setCell(ws, rIdx, 4, { t: 's', v: it.Progress_Plan_Text || '', s: tdCenter });
-      this._setCell(ws, rIdx, 5, { t: 'n', v: c6, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 6, { t: 'n', f: `D${rNum}*F${rNum}`, v: c4 * c6, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 7, { t: 'n', v: c8, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 8, { t: 'n', f: `H${rNum}*F${rNum}`, v: c8 * c6, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 9, { t: 'n', v: c10, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 10, { t: 'n', f: `J${rNum}*F${rNum}`, v: c10 * c6, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 11, { t: 'n', v: c12, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 12, { t: 'n', f: `L${rNum}*F${rNum}`, v: c12 * c6, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 13, { t: 'n', v: c14, z: '0.##', s: tdCenter });
-      this._setCell(ws, rIdx, 14, { t: 'n', f: `N${rNum}*F${rNum}`, v: c14 * c6, z: '0.##', s: tdCenter });
+      this._setCell(ws, rIdx, 5, { t: 'n', v: c6, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 6, { t: 'n', f: `D${rNum}*F${rNum}`, v: c4 * c6, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 7, { t: 'n', v: c8, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 8, { t: 'n', f: `H${rNum}*F${rNum}`, v: c8 * c6, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 9, { t: 'n', v: c10, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 10, { t: 'n', f: `J${rNum}*F${rNum}`, v: c10 * c6, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 11, { t: 'n', v: c12, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 12, { t: 'n', f: `L${rNum}*F${rNum}`, v: c12 * c6, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 13, { t: 'n', v: c14, z: 'General', s: tdCenter });
+      this._setCell(ws, rIdx, 14, { t: 'n', f: `N${rNum}*F${rNum}`, v: c14 * c6, z: 'General', s: tdCenter });
       this._setCell(ws, rIdx, 15, { t: 's', v: it.Self_Evaluation_Note || '', s: tdLeft });
     });
 
@@ -611,13 +674,13 @@ const KpiExporter = {
     this._setCell(ws, sumIdx, 1, { t: 's', v: 'Tổng', s: boldLeft });
     const sumDefs = [
       { c: 3, ltr: 'D', v: calc.sum4 }, { c: 6, ltr: 'G', v: calc.sum7 },
-      { c: 7, ltr: 'H', v: calc.sum8 }, { c: 8, ltr: 'I', v: calc.sum9 },
-      { c: 9, ltr: 'J', v: calc.sum10 }, { c: 10, ltr: 'K', v: calc.sum11 },
-      { c: 11, ltr: 'L', v: calc.sum12 }, { c: 12, ltr: 'M', v: calc.sum13 },
-      { c: 13, ltr: 'N', v: calc.sum14 }, { c: 14, ltr: 'O', v: calc.sum15 }
+      { c: 8, ltr: 'I', v: calc.sum9 },
+      { c: 10, ltr: 'K', v: calc.sum11 },
+      { c: 12, ltr: 'M', v: calc.sum13 },
+      { c: 14, ltr: 'O', v: calc.sum15 }
     ];
     sumDefs.forEach(d => {
-      this._setCell(ws, sumIdx, d.c, { t: 'n', f: `SUM(${d.ltr}${firstRowNum}:${d.ltr}${lastRowNum})`, v: d.v, z: '0.##', s: boldCenter });
+      this._setCell(ws, sumIdx, d.c, { t: 'n', f: `SUM(${d.ltr}${firstRowNum}:${d.ltr}${lastRowNum})`, v: d.v, z: 'General', s: boldCenter });
     });
 
     this._styleRange(ws, pctIdx, 0, pctIdx, 15, boldCenter);
@@ -627,38 +690,43 @@ const KpiExporter = {
       { c: 12, ltr: 'M', v: calc.C / 100 }, { c: 14, ltr: 'O', v: calc.D / 100 }
     ].forEach(obj => {
       this._setCell(ws, pctIdx, obj.c, {
-        t: 'n', f: `IF(G${sumRowNum}>0,${obj.ltr}${sumRowNum}/G${sumRowNum},0)`, v: obj.v, z: '0.00%', s: boldCenter
+        t: 'n', f: `IF(G${sumRowNum}>0,ROUND(${obj.ltr}${sumRowNum}/G${sumRowNum},4),0)`, v: obj.v, z: this.kpiPercentFormat(obj.v * 100), s: boldCenter
       });
     });
 
     const fStart = pctIdx + 2;
-    const rA = fStart + 1, rB = fStart + 2, rC = fStart + 3, rD = fStart + 4;
-    const rKpi = fStart + 5, rGen = fStart + 6;
-    const noteStyle = { font: { ...fontBase, sz: 11 }, alignment: { horizontal: 'left', vertical: 'center' } };
-    const valBold = { font: { ...fontBase, sz: 11, bold: true }, alignment: { horizontal: 'center', vertical: 'center' } };
-
-    const summaryLines = [
-      { idx: fStart,     text: '- A = Tổng KPI số lượng thực tế / Tổng KPI số lượng quy đổi × 100%.', f: `I${pctRowNum}`, v: calc.A / 100, z: '0.00%' },
-      { idx: fStart + 1, text: '- B = Tổng KPI chất lượng thực tế / Tổng KPI chất lượng quy đổi × 100%.', f: `K${pctRowNum}`, v: calc.B / 100, z: '0.00%' },
-      { idx: fStart + 2, text: '- C = Tổng KPI tiến độ thực tế / Tổng KPI tiến độ quy đổi × 100%.', f: `M${pctRowNum}`, v: calc.C / 100, z: '0.00%' },
-      { idx: fStart + 3, text: '- D = Tổng KPI lãnh đạo, chỉ đạo điều hành thực tế / Tổng KPI lãnh đạo, chỉ đạo điều × 100%.', f: `O${pctRowNum}`, v: calc.D / 100, z: '0.00%' },
-      { idx: fStart + 4, text: '- KPI kết quả thực hiện nhiệm vụ (%) = (A + B + C + D) / 4.', f: `(L${rA}+L${rB}+L${rC}+L${rD})/4`, v: calc.kpiAvg / 100, z: '0.00%' },
-      { idx: fStart + 5, text: '- Điểm tiêu chí chung (không quá 30 điểm):', v: Number(calc.generalScore) || 0, z: '0.##' },
-      { idx: fStart + 6, text: '- Tổng điểm đánh giá = (Tiêu chí chung không quá 30 điểm) + KPI (%) × 70 điểm.', f: `MIN(30,L${rGen})+L${rKpi}*70`, v: calc.totalFinal, z: '0.00' }
-    ];
-
-    summaryLines.forEach(line => {
-      this._setCell(ws, line.idx, 1, { t: 's', v: line.text, s: noteStyle });
-      merges.push({ s: { r: line.idx, c: 1 }, e: { r: line.idx, c: 10 } });
-      this._setCell(ws, line.idx, 11, line.f
-        ? { t: 'n', f: line.f, v: line.v, z: line.z, s: valBold }
-        : { t: 'n', v: line.v, z: line.z, s: valBold });
-      merges.push({ s: { r: line.idx, c: 11 }, e: { r: line.idx, c: 12 } });
+    const labels = this.kpiSummaryLabels();
+    const noteStyle = { font: { ...fontBase, sz: 11 }, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } };
+    const valueStyle = { font: { ...fontBase, sz: 11 }, alignment: { horizontal: 'center', vertical: 'center' } };
+    const note = (row, value) => {
+      this._setCell(ws, row, 1, { t: 's', v: value, s: noteStyle });
+      merges.push({ s: { r: row, c: 1 }, e: { r: row, c: 10 } });
+    };
+    ['I','K','M','O'].forEach((column, i) => {
+      const row = fStart + i;
+      note(row, labels[i]);
+      this._setCell(ws, row, 11, { t: 'n', f: `${column}${sumRowNum}`, v: calc[['sum9','sum11','sum13','sum15'][i]], z: 'General', s: valueStyle });
+      this._setCell(ws, row, 12, { t: 'n', f: `${column}${pctRowNum}`, v: calc['ABCD'[i]] / 100, z: this.kpiPercentFormat(calc['ABCD'[i]]), s: valueStyle });
     });
-
-    this._setCell(ws, fStart + 7, 1, { t: 's', v: '- Tự nhận mức xếp loại chất lượng cán bộ:', s: { font: { ...fontBase, sz: 11, bold: true } } });
+    const avgRow = fStart + 4;
+    const generalRow = fStart + 5;
+    const finalRow = fStart + 6;
+    const generalRef = `L${generalRow + 1}`;
+    note(avgRow, labels[4]);
+    this._setCell(ws, avgRow, 11, { t: 'n', f: `ROUND(AVERAGE(M${fStart + 1}:M${fStart + 4}),4)`, v: calc.kpiAvg / 100, z: this.kpiPercentFormat(calc.kpiAvg), s: valueStyle });
+    // Giữ ô điểm chung để công thức Excel vẫn có thể tính lại.
+    this._setCell(ws, generalRow, 11, { t: 'n', v: Number(calc.generalScore) || 0, z: 'General', s: valueStyle });
+    note(finalRow, `Điểm kết quả thực hiện nhiệm vụ = Điểm tiêu chí chung (${this.fmtNum(calc.generalScore)}đ) + KPI (%) × 70 điểm.`);
+    ws[`B${finalRow + 1}`].f = `"Điểm kết quả thực hiện nhiệm vụ = Điểm tiêu chí chung ("&${generalRef}&"đ) + KPI (%) × 70 điểm."`;
+    this._setCell(ws, finalRow, 11, { t: 'n', f: `ROUND(MIN(30,${generalRef})+L${avgRow + 1}*70,2)`, v: calc.totalFinal, z: 'General', s: valueStyle });
+    this._setCell(ws, fStart + 7, 1, { t: 's', v: 'Tự nhận mức xếp loại chất lượng cán bộ', s: { ...noteStyle, font: { ...noteStyle.font, bold: true } } });
     merges.push({ s: { r: fStart + 7, c: 1 }, e: { r: fStart + 7, c: 10 } });
-    this._setCell(ws, fStart + 7, 11, { t: 's', v: calc.ratingLevel || '', s: { font: { ...fontBase, sz: 11, bold: true }, alignment: { horizontal: 'left' } } });
+    const scoreRef = 'L' + (finalRow + 1);
+    const ratingFormula = this.kpiRatingRules.reduceRight(
+      (otherwise, [min, label]) => 'IF(' + scoreRef + '>=' + min + ',"' + label + '",' + otherwise + ')',
+      '"' + this.getKpiRating(0) + '"'
+    );
+    this._setCell(ws, fStart + 7, 11, { t: 's', f: ratingFormula, v: calc.ratingLevel, s: { ...noteStyle, font: { ...noteStyle.font, bold: true } } });
     merges.push({ s: { r: fStart + 7, c: 11 }, e: { r: fStart + 7, c: 15 } });
 
     const sigIdx = fStart + 9;
@@ -678,6 +746,9 @@ const KpiExporter = {
       { hpt: 19 }, { hpt: 19 }, { hpt: 15 }, { hpt: 26 }, { hpt: 19 }, { hpt: 19 }, { hpt: 8 },
       { hpt: 22 }, { hpt: 52 }, { hpt: 32 }, { hpt: 34 }
     ];
+    ws['!rows'][fStart + 3] = { hpt: 29 };
+    ws['!rows'][generalRow] = { hidden: true };
+    ws['!rows'][finalRow] = { hpt: 29 };
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: sigIdx + 5, c: 15 } });
 
     const wb = XLSX.utils.book_new();
@@ -810,7 +881,7 @@ const KpiExporter = {
           }
 
           const startIdx = headerRowIdx !== -1 ? headerRowIdx + 1 : 0;
-          const stopKeywords = ['người lập', 'nguoi lap', 't/m cấp ủy', 'tm cấp ủy', 'tổng cộng', 'tong cong', 'tổng %'];
+          const stopKeywords = ['người lập', 'nguoi lap', 't/m chi bộ', 'tm chi bộ', 'tổng cộng', 'tong cong', 'tổng %'];
           const parsedItems = [];
 
           for (let r = startIdx; r < rows.length; r++) {
@@ -906,7 +977,7 @@ const KpiExporter = {
     const border = this._borderThin();
     const lastCol = 12;
 
-    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG ỦY ${headerMeta.Party_Committee || '.....................'}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, 0, 0, { t: 's', v: `ĐẢNG BỘ ${headerMeta.Party_Committee || '.....................'}`, s: { font: { ...fontBase, sz: 12 }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 0, 6, { t: 's', v: 'ĐẢNG CỘNG SẢN VIỆT NAM', s: { font: { ...fontBase, sz: 12, bold: true, underline: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 1, 0, { t: 's', v: `CHI BỘ ${headerMeta.Party_Cell || '...............'}`, s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, 1, 6, { t: 's', v: `${headerMeta.Location_Name || 'Quảng Trị'}, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`, s: { font: { ...fontBase, sz: 12, italic: true }, alignment: { horizontal: 'center' } } });
@@ -986,7 +1057,7 @@ const KpiExporter = {
     });
 
     const sigIdx = avgIdx + 2;
-    this._setCell(ws, sigIdx, 8, { t: 's', v: 'T/M CẤP ỦY / CHỈ HUY ĐƠN VỊ', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
+    this._setCell(ws, sigIdx, 8, { t: 's', v: 'T/M CHI BỘ', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     this._setCell(ws, sigIdx + 4, 8, { t: 's', v: headerMeta.Secretary_Name || '..............................', s: { font: { ...fontBase, sz: 12, bold: true }, alignment: { horizontal: 'center' } } });
     merges.push(
       { s: { r: sigIdx, c: 8 }, e: { r: sigIdx, c: lastCol } },

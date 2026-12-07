@@ -10,8 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Hồ sơ cá nhân & Liên kết Zalo Bot</title>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-profile">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -22,7 +23,7 @@
           <!-- KHỐI 1: THÔNG TIN CÁ NHÂN & CẤU HÌNH NHẮC VIỆC -->
           <div class="card">
             <div class="card-header">
-              <div class="card-title">1. Thông tin Cá nhân & Cấu hình Nhắc việc</div>
+              <div class="card-title">Thông tin cá nhân & nhắc việc</div>
             </div>
             <form id="form-profile">
               <div class="form-group">
@@ -55,7 +56,7 @@
           <!-- KHỐI 2: LIÊN KẾT TRỰC TIẾP ZALO BOT (KHÔNG DÙNG WEBHOOK) -->
           <div class="card">
             <div class="card-header">
-              <div class="card-title">2. Liên kết Nhận thông báo Zalo Bot Trực tiếp</div>
+              <div class="card-title">Liên kết Zalo</div>
             </div>
             <div class="form-group">
               <label class="form-label">Cách 1: Nhập trực tiếp mã Zalo Chat ID của bạn</label>
@@ -87,7 +88,7 @@
           <!-- KHỐI 3: ĐỔI MẬT KHẨU -->
           <div class="card">
             <div class="card-header">
-              <div class="card-title">3. Đổi Mật khẩu Bảo mật</div>
+              <div class="card-title">Đổi mật khẩu</div>
             </div>
             <form id="form-change-pwd">
               <div class="form-group">
@@ -108,7 +109,7 @@
   </div>
 
   <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await App.initProtectedPage('profile', 'Thông tin Cá nhân & Liên kết Zalo Bot');

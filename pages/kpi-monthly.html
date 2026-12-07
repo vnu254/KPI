@@ -135,8 +135,9 @@
       z-index: 6;
     }
   </style>
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-kpi">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -149,10 +150,12 @@
             <div class="card-title">🏅 Triển khai Danh mục Công việc & Tính điểm KPI Cá nhân</div>
             <div class="export-group">
               <button class="btn btn-primary btn-sm" id="btn-save-kpi" onclick="saveAllKpi()">💾 Lưu Danh mục & KPI</button>
-              <button class="btn btn-outline btn-sm" onclick="exportPlan('WORD')">📄 Word Mẫu 1</button>
+              <details class="ui-details ui-export"><summary>Xuất biểu mẫu</summary>
+<div class="ui-export-options"><button class="btn btn-outline btn-sm" onclick="exportPlan('WORD')">📄 Word Mẫu 1</button>
               <button class="btn btn-outline btn-sm" onclick="exportPlan('EXCEL')">📊 Excel Mẫu 1</button>
               <button class="btn btn-success btn-sm" onclick="exportKpi('WORD')">📝 Word Mẫu 2 (KPI)</button>
-              <button class="btn btn-success btn-sm" onclick="exportKpi('EXCEL')">📗 Excel Mẫu 2 (KPI công thức)</button>
+              <button class="btn btn-success btn-sm" onclick="exportKpi('EXCEL')">📗 Excel Mẫu 2 (KPI công thức)</button></div>
+</details>
             </div>
           </div>
 
@@ -192,9 +195,10 @@
           </div>
 
           <!-- Tiêu đề biểu mẫu -->
-          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+          <details class="ui-details "><summary>Thông tin in trên biểu mẫu</summary>
+<div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
             <div class="form-group">
-              <label>Đảng ủy (Tiêu đề mẫu)</label>
+              <label for="h-party-committee">Đảng ủy / Đảng bộ</label>
               <input type="text" id="h-party-committee" placeholder="VD: TRUNG ĐOÀN 176">
             </div>
             <div class="form-group">
@@ -210,15 +214,34 @@
               <input type="text" id="h-secretary" placeholder="Họ tên Bí thư Chi bộ">
             </div>
           </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="h-kpi-title">Tên văn bản Mẫu 2</label>
+              <input type="text" id="h-kpi-title" placeholder="Để trống để dùng tên biểu KPI theo kỳ">
+            </div>
+            <div class="form-group">
+              <label for="h-kpi-name">Họ và tên trên Mẫu 2</label>
+              <input type="text" id="h-kpi-name" placeholder="Để trống để dùng tên cán bộ">
+            </div>
+            <div class="form-group">
+              <label for="h-kpi-position">Chức vụ trên Mẫu 2</label>
+              <input type="text" id="h-kpi-position" placeholder="Để trống để dùng chức vụ cán bộ">
+            </div>
+            <div class="form-group">
+              <label for="h-kpi-date">Ngày lập văn bản Mẫu 2</label>
+              <input type="date" id="h-kpi-date">
+            </div>
+          </div>
+</details>
         </div>
 
         <!-- Tabs Mẫu 1, Mẫu 2 & Tổng hợp Toàn đơn vị -->
         <div class="card" id="kpi-workspace-card" style="margin-top:14px;">
           <div class="tab-bar">
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button class="btn btn-primary btn-sm" id="tab-btn-plan" onclick="switchKpiTab('PLAN')">1. Danh mục Sản phẩm/Công việc</button>
-              <button class="btn btn-outline btn-sm" id="tab-btn-kpi" onclick="switchKpiTab('KPI')">2. Biểu tính điểm KPI cá nhân (16 cột)</button>
-              <button class="btn btn-outline btn-sm" id="tab-btn-unit" style="display:none;" onclick="switchKpiTab('UNIT')">3. Tổng hợp KPI Toàn đơn vị</button>
+              <button class="btn btn-primary btn-sm" id="tab-btn-plan" onclick="switchKpiTab('PLAN')">Danh mục</button>
+              <button class="btn btn-outline btn-sm" id="tab-btn-kpi" onclick="switchKpiTab('KPI')">KPI cá nhân</button>
+              <button class="btn btn-outline btn-sm" id="tab-btn-unit" style="display:none;" onclick="switchKpiTab('UNIT')">Tổng hợp đơn vị</button>
               <span id="lbl-period-badge" class="period-badge">Đang tải...</span>
             </div>
 
@@ -346,12 +369,7 @@
               </div>
               <div class="summary-row" style="align-items:center; border-bottom:none;">
                 <strong>- Tự nhận mức xếp loại chất lượng cán bộ:</strong>
-                <select id="in-rating-level" style="width:270px; padding:5px; font-weight:600;">
-                  <option value="Hoàn thành xuất sắc nhiệm vụ">Hoàn thành xuất sắc nhiệm vụ</option>
-                  <option value="Hoàn thành tốt nhiệm vụ">Hoàn thành tốt nhiệm vụ</option>
-                  <option value="Hoàn thành nhiệm vụ">Hoàn thành nhiệm vụ</option>
-                  <option value="Không hoàn thành nhiệm vụ">Không hoàn thành nhiệm vụ</option>
-                </select>
+                <output id="in-rating-level" aria-live="polite" style="font-weight:600; text-align:right;">—</output>
               </div>
             </div>
           </div>
@@ -401,10 +419,9 @@
   </div>
 
   <!-- Thư viện đọc/xuất Excel hỗ trợ công thức sống + kẻ khung & Times New Roman -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261120"></script>
-  <script src="../assets/js/kpi-export.js?v=20261120"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/kpi-export.js?v=20261207.5"></script>
   <script>
     let currentData = null;
     let currentUnitSummaryData = null;
@@ -586,7 +603,10 @@
       currentData = res.data;
       if (!currentData.summary) currentData.summary = {};
       if (!Array.isArray(currentData.items)) currentData.items = [];
-      currentData.items.forEach(it => { it._selected = true; });
+      currentData.items.forEach(it => {
+        setMissingKpiActuals(it);
+        it._selected = true;
+      });
       updatePeriodBadge();
 
       const s = currentData.summary;
@@ -595,7 +615,6 @@
       document.getElementById('h-location').value = s.Location_Name || 'Quảng Trị';
       document.getElementById('h-secretary').value = s.Secretary_Name || '';
       document.getElementById('in-general-score').value = (s.General_Score !== undefined && s.General_Score !== '') ? s.General_Score : 30;
-      if (s.Self_Rating_Level) document.getElementById('in-rating-level').value = s.Self_Rating_Level;
 
       renderPlanTable();
       renderKpiTable();
@@ -619,12 +638,13 @@
       document.getElementById('in-import-plan-excel').click();
     }
 
-    function downloadImportTemplateBtn() {
+    function loadExcelLibrary() {
+      return App.loadScript('https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js', () => typeof XLSX !== 'undefined');
+    }
+
+    async function downloadImportTemplateBtn() {
       try {
-        if (typeof XLSX === 'undefined') {
-          App.toast('Chưa tải xong thư viện Excel (xlsx-js-style). Hãy kiểm tra kết nối mạng và tải lại trang.', 'error');
-          return;
-        }
+        await loadExcelLibrary();
         const safeData = currentData || {
           periodMonth: document.getElementById('f-month').value || '',
           periodLabel: 'THÁNG',
@@ -657,13 +677,20 @@
       const btn = document.getElementById('btn-import-excel');
       btn.disabled = true;
       btn.textContent = 'Đang đọc file Excel...';
+      const importTarget = currentData;
 
       try {
+        await loadExcelLibrary();
         const result = await KpiExporter.parsePlanExcelFile(file, {
           fromDate: currentData.fromDate,
           toDate: currentData.toDate,
           repeatStartDate: getDefaultRepeatStartDate()
         });
+
+        if (currentData !== importTarget || isSavingKpi) {
+          App.toast('Kỳ KPI đã thay đổi hoặc đang lưu. Vui lòng chọn lại tệp Excel.', 'error');
+          return;
+        }
 
         const existingKeys = new Set(
           (currentData.items || []).map(it =>
@@ -682,6 +709,7 @@
             return;
           }
           existingKeys.add(key);
+          setMissingKpiActuals(newItem);
           currentData.items.push(newItem);
           addedCount++;
           if (newItem.Frequency_Type && newItem.Frequency_Type !== 'NONE') addedRecCount++;
@@ -744,10 +772,10 @@
           Notes: '',
           Task_Base_Score: 0,
           Conversion_Coeff: 1,
-          Kpi_Qty_Actual: '',
-          Kpi_Qual_Actual: '',
-          Kpi_Time_Actual: '',
-          Kpi_Lead_Actual: '',
+          Kpi_Qty_Actual: 1,
+          Kpi_Qual_Actual: 1,
+          Kpi_Time_Actual: 1,
+          Kpi_Lead_Actual: 1,
           Error_Count: 0,
           Self_Evaluation_Note: '',
           Can_Edit_Title: true
@@ -831,7 +859,8 @@
     function deductError(idx, field, label) {
       const it = currentData.items[idx];
       if (!it) return;
-      const baseVal = (it[field] !== '' && it[field] !== undefined) ? Number(it[field]) : (Number(it.Plan_Quantity) || 0);
+      const baseVal = it[field] === '' || it[field] == null ? 1 : Number(it[field]);
+      if (!Number.isFinite(baseVal) || baseVal <= 0) return;
       it[field] = Math.max(0, Number((baseVal - 0.25).toFixed(2)));
       it.Error_Count = (Number(it.Error_Count) || 0) + 1;
       const tag = `Trừ 0.25 (${label})`;
@@ -940,6 +969,14 @@
       autoGrowAllTextareas();
     }
 
+    const kpiActualFields = ["Kpi_Qty_Actual","Kpi_Qual_Actual","Kpi_Time_Actual","Kpi_Lead_Actual"];
+
+    function setMissingKpiActuals(item) {
+      for (const field of kpiActualFields) {
+        if (item[field] === '' || item[field] == null) item[field] = 1;
+      }
+    }
+
     function renderKpiTable() {
       const tbody = document.getElementById('tbody-kpi');
       if (!currentData || !currentData.items.length) {
@@ -1043,7 +1080,7 @@
       const kpiAvg = Number(((A + B + C + D) / 4).toFixed(2));
       const generalScore = Math.max(0, Math.min(30, Number(document.getElementById('in-general-score').value) || 0));
       const totalFinal = Number((generalScore + (kpiAvg / 100) * 70).toFixed(2));
-      const ratingLevel = document.getElementById('in-rating-level').value;
+      const ratingLevel = KpiExporter.getKpiRating(totalFinal);
       return { sum4, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, A, B, C, D, kpiAvg, generalScore, totalFinal, ratingLevel };
     }
 
@@ -1060,6 +1097,7 @@
       setT('val-C', c.C + ' %'); setT('val-D', c.D + ' %');
       setT('val-kpi-avg', c.kpiAvg + ' %');
       setT('val-total-final', c.totalFinal + ' điểm');
+      setT('in-rating-level', c.ratingLevel);
     }
 
     function syncHeaderInputs() {
@@ -1070,7 +1108,7 @@
       currentData.summary.Location_Name = document.getElementById('h-location').value.trim();
       currentData.summary.Secretary_Name = document.getElementById('h-secretary').value.trim();
       currentData.summary.General_Score = Math.max(0, Math.min(30, Number(document.getElementById('in-general-score').value) || 0));
-      currentData.summary.Self_Rating_Level = document.getElementById('in-rating-level').value;
+      currentData.summary.Self_Rating_Level = computeKpiSummary().ratingLevel;
     }
 
     function setSaveButtonsState(disabled, label) {
@@ -1132,6 +1170,7 @@
           currentData = res.data;
           if (!currentData.summary) currentData.summary = {};
           currentData.items.forEach(it => {
+            setMissingKpiActuals(it);
             const k = getItemPersistKey(it);
             it._selected = (k && prevSel[k] !== undefined) ? prevSel[k] : true;
           });
@@ -1163,29 +1202,47 @@
       }
     }
 
-    function exportPlan(format) {
+    async function exportPlan(format) {
       try {
         if (!currentData) return;
         const selected = getSelectedItems();
         if (!selected.length) return App.toast('Vui lòng nhập và tích chọn ít nhất 1 nhiệm vụ để xuất file.', 'error');
         syncHeaderInputs();
-        if (format === 'EXCEL') KpiExporter.exportPlanExcel(currentData, selected, null, false);
-        else KpiExporter.exportPlanWord(currentData, selected);
+        const exportData = currentData;
+        if (format === 'EXCEL') {
+          await loadExcelLibrary();
+          KpiExporter.exportPlanExcel(exportData, selected, null, false);
+        } else {
+          KpiExporter.exportPlanWord(exportData, selected);
+        }
       } catch (err) {
         console.error('Lỗi xuất Mẫu 1:', err);
         App.toast('Lỗi xuất file Mẫu 1: ' + err.message, 'error');
       }
     }
 
-    function exportKpi(format) {
+    async function exportKpi(format) {
       try {
         if (!currentData) return;
         const selected = getSelectedItems();
         if (!selected.length) return App.toast('Vui lòng nhập và tích chọn ít nhất 1 nhiệm vụ để xuất file.', 'error');
         syncHeaderInputs();
         const calc = computeKpiSummary();
-        if (format === 'EXCEL') KpiExporter.exportKpiExcel(currentData, selected, calc);
-        else KpiExporter.exportKpiWord(currentData, selected, calc);
+        const exportData = {
+          ...currentData,
+          kpiForm: {
+            title: document.getElementById('h-kpi-title').value.trim(),
+            fullName: document.getElementById('h-kpi-name').value.trim(),
+            position: document.getElementById('h-kpi-position').value.trim(),
+            date: document.getElementById('h-kpi-date').value,
+          },
+        };
+        if (format === 'EXCEL') {
+          await loadExcelLibrary();
+          KpiExporter.exportKpiExcel(exportData, selected, calc);
+        } else {
+          KpiExporter.exportKpiWord(exportData, selected, calc);
+        }
       } catch (err) {
         console.error('Lỗi xuất Mẫu 2:', err);
         App.toast('Lỗi xuất file Mẫu 2: ' + err.message, 'error');
@@ -1275,7 +1332,7 @@
       await loadMonthlyData();
     }
 
-    function exportUnitKpiExcelBtn() {
+    async function exportUnitKpiExcelBtn() {
       try {
         if (!currentUnitSummaryData || !currentUnitSummaryData.rows.length) {
           return App.toast('Chưa có dữ liệu tổng hợp để xuất Excel.', 'error');
@@ -1285,6 +1342,7 @@
         if (!filteredRows.length) {
           return App.toast('Không có cán bộ nào thuộc bộ phận đang lọc để xuất Excel.', 'error');
         }
+        await loadExcelLibrary();
         KpiExporter.exportUnitKpiExcel(
           Object.assign({}, currentUnitSummaryData, { rows: filteredRows }),
           {

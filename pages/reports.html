@@ -10,8 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Báo cáo Tiến độ & Đánh giá Kết quả</title>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-reports">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -45,8 +46,8 @@
         <!-- THANH CHUYỂN ĐỔI TAB -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn btn-primary" id="tab-btn-reports">📑 Danh sách Báo cáo Tiến độ & Xét duyệt</button>
-            <button class="btn btn-outline" id="tab-btn-scores">🏆 Bảng Tổng hợp Chấm điểm & Đánh giá (SCORES)</button>
+            <button class="btn btn-primary" id="tab-btn-reports">Báo cáo & xét duyệt</button>
+            <button class="btn btn-outline" id="tab-btn-scores">Tổng hợp điểm</button>
           </div>
           <button class="btn btn-primary" id="btn-open-submit-report">📤 + Gửi Báo cáo Tiến độ Mới</button>
         </div>
@@ -237,7 +238,7 @@
   </div>
 
   <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/reports.js"></script>
   <script>

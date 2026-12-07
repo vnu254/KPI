@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Cài đặt Hệ thống & Cấu hình Zalo Bot</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body>
+<body class="ui-settings">
   <div class="app-layout">
     <aside class="sidebar" id="app-sidebar"></aside>
     <div class="main-wrapper">
@@ -20,10 +21,10 @@
 
         <!-- THANH ĐIỀU HƯỚNG 4 TAB CÀI ĐẶT -->
         <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;">
-          <button class="btn btn-primary" id="tab-btn-general" onclick="switchSettingTab('general')">⚙️ 1. Cài đặt Chung & Thời gian Nhắc việc</button>
-          <button class="btn btn-outline" id="tab-btn-zalo" onclick="switchSettingTab('zalo')">💬 2. Cấu hình Zalo Bot Trực tiếp</button>
-          <button class="btn btn-outline" id="tab-btn-auto" onclick="switchSettingTab('auto')">⏰ 3. Calendar, Gmail, Triggers & Sao lưu</button>
-          <button class="btn btn-outline" id="tab-btn-audit" onclick="switchSettingTab('audit')">🛡️ 4. Nhật ký Hoạt động (AUDIT_LOG)</button>
+          <button class="btn btn-primary" id="tab-btn-general" onclick="switchSettingTab('general')">Chung & nhắc việc</button>
+          <button class="btn btn-outline" id="tab-btn-zalo" onclick="switchSettingTab('zalo')">Zalo Bot</button>
+          <button class="btn btn-outline" id="tab-btn-auto" onclick="switchSettingTab('auto')">Tự động hóa & sao lưu</button>
+          <button class="btn btn-outline" id="tab-btn-audit" onclick="switchSettingTab('audit')">Nhật ký</button>
         </div>
 
         <!-- ========================================================================= -->
@@ -233,7 +234,7 @@
   </div>
 
   <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261120"></script>
+  <script src="../assets/js/app.js?v=20261207.3"></script>
   <script src="../assets/js/settings.js?v=20261120"></script>
   <script>
     window.isAutoBackupEnabled = true;

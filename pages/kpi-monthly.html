@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Danh mục Công việc & Đánh giá KPI</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f2942">
   <style>
@@ -135,7 +135,7 @@
       z-index: 6;
     }
   </style>
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-kpi">
   <div class="app-layout">
@@ -418,9 +418,76 @@
     </div>
   </div>
 
+  <!-- MODAL SỬA NHANH DÒNG KPI / DANH MỤC (TỐI ƯU CHO ĐIỆN THOẠI) -->
+  <div class="modal-backdrop" id="modal-kpi-quick-edit">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="card-header">
+        <div class="card-title" id="kqe-title-head">✏️ Sửa nhanh dòng KPI</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeKpiQuickEdit()">✕</button>
+      </div>
+      <form id="form-kpi-quick-edit" onsubmit="saveKpiQuickEdit(event)">
+        <input type="hidden" id="kqe-idx">
+        <div class="form-group">
+          <label class="form-label">Tên nhiệm vụ</label>
+          <textarea id="kqe-task-title" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Cấp trình</label>
+            <input type="text" id="kqe-submit-level" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sản phẩm</label>
+            <input type="text" id="kqe-product" class="form-control">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Tiến độ KH</label>
+            <input type="text" id="kqe-progress-text" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Số lượng KH</label>
+            <input type="number" step="0.25" min="0" id="kqe-plan-qty" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hệ số quy đổi</label>
+            <input type="number" step="0.1" min="0.1" id="kqe-coeff" class="form-control">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">SL thực tế (c8)</label>
+            <input type="number" step="0.25" min="0" id="kqe-qty-act" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chất lượng (c10)</label>
+            <input type="number" step="0.25" min="0" id="kqe-qual-act" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tiến độ (c12)</label>
+            <input type="number" step="0.25" min="0" id="kqe-time-act" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Đánh giá LĐ (c14)</label>
+            <input type="number" step="0.25" min="0" id="kqe-lead-act" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ghi chú danh mục / Tự đánh giá</label>
+          <input type="text" id="kqe-note" class="form-control">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-outline" onclick="closeKpiQuickEdit()">Đóng</button>
+          <button type="submit" class="btn btn-primary">Áp dụng vào bảng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Thư viện đọc/xuất Excel hỗ trợ công thức sống + kẻ khung & Times New Roman -->
-  <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/kpi-export.js?v=20261207.5"></script>
   <script>
     let currentData = null;
@@ -868,6 +935,56 @@
       renderKpiTable();
     }
 
+    function openKpiQuickEdit(idx) {
+      if (!currentData || !currentData.items[idx]) return;
+      const it = currentData.items[idx];
+      document.getElementById('kqe-idx').value = String(idx);
+      document.getElementById('kqe-title-head').textContent = `✏️ Sửa nhanh dòng #${idx + 1}`;
+      const titleEl = document.getElementById('kqe-task-title');
+      titleEl.value = it.Title || '';
+      titleEl.disabled = !(it.Can_Edit_Title || isNewDraftItem(it));
+      document.getElementById('kqe-submit-level').value = it.Submit_Level || '';
+      document.getElementById('kqe-product').value = it.Product_Name || '';
+      document.getElementById('kqe-progress-text').value = it.Progress_Plan_Text || '';
+      document.getElementById('kqe-plan-qty').value = it.Plan_Quantity !== undefined ? it.Plan_Quantity : 1;
+      document.getElementById('kqe-coeff').value = it.Conversion_Coeff !== undefined ? it.Conversion_Coeff : 1;
+      document.getElementById('kqe-qty-act').value = it.Kpi_Qty_Actual !== undefined ? it.Kpi_Qty_Actual : 1;
+      document.getElementById('kqe-qual-act').value = it.Kpi_Qual_Actual !== undefined ? it.Kpi_Qual_Actual : 1;
+      document.getElementById('kqe-time-act').value = it.Kpi_Time_Actual !== undefined ? it.Kpi_Time_Actual : 1;
+      document.getElementById('kqe-lead-act').value = it.Kpi_Lead_Actual !== undefined ? it.Kpi_Lead_Actual : 1;
+      document.getElementById('kqe-note').value = it.Self_Evaluation_Note || it.Notes || '';
+      document.getElementById('modal-kpi-quick-edit').classList.add('open');
+    }
+
+    function closeKpiQuickEdit() {
+      document.getElementById('modal-kpi-quick-edit').classList.remove('open');
+    }
+
+    function saveKpiQuickEdit(e) {
+      e.preventDefault();
+      const idx = Number(document.getElementById('kqe-idx').value);
+      if (!currentData || !currentData.items[idx]) return closeKpiQuickEdit();
+      const it = currentData.items[idx];
+      if (it.Can_Edit_Title || isNewDraftItem(it)) {
+        it.Title = document.getElementById('kqe-task-title').value.trim();
+      }
+      it.Submit_Level = document.getElementById('kqe-submit-level').value.trim();
+      it.Product_Name = document.getElementById('kqe-product').value.trim();
+      it.Progress_Plan_Text = document.getElementById('kqe-progress-text').value.trim();
+      it.Plan_Quantity = Number(document.getElementById('kqe-plan-qty').value) || 0;
+      it.Conversion_Coeff = Number(document.getElementById('kqe-coeff').value) || 1;
+      it.Kpi_Qty_Actual = document.getElementById('kqe-qty-act').value;
+      it.Kpi_Qual_Actual = document.getElementById('kqe-qual-act').value;
+      it.Kpi_Time_Actual = document.getElementById('kqe-time-act').value;
+      it.Kpi_Lead_Actual = document.getElementById('kqe-lead-act').value;
+      it.Self_Evaluation_Note = document.getElementById('kqe-note').value.trim();
+      closeKpiQuickEdit();
+      renderPlanTable();
+      renderKpiTable();
+      autoGrowAllTextareas();
+      App.toast('Đã cập nhật dòng KPI (bấm "Lưu Danh mục & KPI" để lưu máy chủ).');
+    }
+
     function renderPlanTable() {
       const tbody = document.getElementById('tbody-plan');
       if (!currentData || !currentData.items.length) {
@@ -1012,7 +1129,13 @@
           <tr class="${rowClass}">
             <td style="text-align:center;"><input type="checkbox" ${it._selected !== false ? 'checked' : ''} onchange="toggleItemSelected(${i}, this.checked)"></td>
             <td style="text-align:center;">${i + 1}</td>
-            <td style="white-space:pre-wrap; word-break:break-word;">${App.escapeHtml(it.Title || '(Chưa nhập tên nhiệm vụ)')}${subTag}</td>
+            <td style="white-space:pre-wrap; word-break:break-word;">
+              <div>${App.escapeHtml(it.Title || '(Chưa nhập tên nhiệm vụ)')}</div>
+              ${subTag}
+              <div style="margin-top:4px;">
+                <button type="button" class="btn-deduct" style="background:var(--blue-50);color:var(--blue-600);border-color:var(--blue-100);" onclick="openKpiQuickEdit(${i})">✏️ Sửa nhanh</button>
+              </div>
+            </td>
             <td style="white-space:pre-wrap; word-break:break-word;">${App.escapeHtml(it.Product_Name)}</td>
             <td style="text-align:center;"><input type="number" step="0.25" min="0" class="kpi-num" value="${c4}" oninput="updateItemField(${i},'Plan_Quantity',this.value)"></td>
             <td style="text-align:center;">${App.escapeHtml(it.Progress_Plan_Text)}</td>

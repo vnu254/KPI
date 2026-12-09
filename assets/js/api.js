@@ -5,7 +5,7 @@
  */
 
 // ===> LINK WEB APP (/exec) CỦA GOOGLE APPS SCRIPT <===
-const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxZ1Hxixgns_Cg7hIKMxpJnCiCiUWil4asmkrq55nxixIjE-DSTAixMPYlyaS69GBM/exec';
+const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzHi3YAEUari5dvB0d14M7MTCngh7zc3ADY60pioMqolwWi-jwr6JKL5Pftr0W0Ftuz/exec';
 
 const AppConfig = {
   GAS_WEB_APP_URL: localStorage.getItem('CUSTOM_GAS_URL') || DEFAULT_GAS_EXEC_URL,
@@ -15,6 +15,15 @@ const AppConfig = {
 };
 
 const ApiClient = {
+  _pendingRequests: 0,
+
+  _trackLoading(delta) {
+    this._pendingRequests = Math.max(0, this._pendingRequests + delta);
+    if (window.App && typeof window.App.setGlobalLoading === 'function') {
+      window.App.setGlobalLoading(this._pendingRequests > 0);
+    }
+  },
+
   normalizeGasUrl(rawUrl) {
     if (!rawUrl) return '';
     return String(rawUrl).trim().replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
@@ -71,6 +80,9 @@ const ApiClient = {
       clientInfo: navigator.userAgent
     });
 
+    const trackLoading = !(options && options.silentLoading === true);
+    if (trackLoading) this._trackLoading(1);
+
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -106,6 +118,8 @@ const ApiClient = {
         throw new Error(`Yêu cầu quá thời gian chờ (${Math.round(timeoutMs / 1000)} giây). Hãy bấm "Lọc nhiệm vụ" để kiểm tra xem dữ liệu đã lưu trên máy chủ chưa trước khi thao tác lại.`);
       }
       throw error;
+    } finally {
+      if (trackLoading) this._trackLoading(-1);
     }
   }
 };

@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">  <title>Lịch Công việc & Đồng bộ Google Calendar</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
   <!-- Thư viện FullCalendar v6 qua CDN -->
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-calendar">
   <div class="app-layout">
@@ -131,8 +131,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/calendar.js"></script>
   <script>
@@ -163,9 +163,23 @@
       });
 
       document.getElementById('btn-test-gmail').addEventListener('click', async () => {
-        const email = prompt('Nhập địa chỉ Email nhận bản tin kiểm thử:', user.Email);
-        if (!email) return;
-        const res = await ApiClient.call('gmail.sendTest', { email: email.trim() });
+        let targetEmail = user.Email;
+        if (user.Role === 'SUPER_ADMIN') {
+          const input = await App.promptModal(
+            'Nhập địa chỉ Email nhận bản tin kiểm thử:',
+            user.Email,
+            { title: 'Kiểm thử gửi Gmail', confirmText: 'Gửi kiểm thử', inputType: 'email' }
+          );
+          if (!input) return;
+          targetEmail = input.trim();
+        } else {
+          const ok = await App.confirmModal(
+            `Gửi email kiểm thử tới địa chỉ của bạn (${user.Email})?`,
+            { title: 'Kiểm thử gửi Gmail', confirmText: 'Gửi ngay' }
+          );
+          if (!ok) return;
+        }
+        const res = await ApiClient.call('gmail.sendTest', { email: targetEmail });
         App.toast(res.message, res.success ? 'success' : 'error');
         if (res.success) CalendarController.loadGmailQuota();
       });
@@ -182,7 +196,11 @@
 
       document.getElementById('btn-ev-send-mail').addEventListener('click', async () => {
         if (!selectedEventTaskId) return;
-        const customNote = prompt('Nhập lời nhắc gửi qua Gmail cho người thực hiện:', 'Đề nghị đồng chí bám sát tiến độ và hoàn thành nhiệm vụ đúng hạn.');
+        const customNote = await App.promptModal(
+          'Nhập lời nhắc gửi qua Gmail cho người thực hiện:',
+          'Đề nghị đồng chí bám sát tiến độ và hoàn thành nhiệm vụ đúng hạn.',
+          { title: 'Gửi lời nhắc qua Gmail', confirmText: 'Gửi email', multiline: true, allowEmpty: true }
+        );
         if (customNote === null) return;
         const res = await ApiClient.call('gmail.sendTaskReminder', {
           taskId: selectedEventTaskId,

@@ -18,18 +18,19 @@ const SettingsController = {
   ],
 
   ALL_NOTIFY_TYPES: [
-    { code: 'TASK_NEW',         label: 'Khi có nhiệm vụ mới được giao' },
-    { code: 'TASK_GROUP_NEW',   label: 'Khi có nhiệm vụ nhóm mới' },
-    { code: 'TASK_UPDATED',     label: 'Khi nhiệm vụ được chỉnh sửa' },
-    { code: 'TASK_EXTENDED',    label: 'Khi nhiệm vụ được gia hạn' },
-    { code: 'TASK_CANCELLED',   label: 'Khi nhiệm vụ bị hủy' },
-    { code: 'REMIND_DEADLINE',  label: 'Khi sắp đến thời hạn hoàn thành (Nhắc việc)' },
-    { code: 'TASK_OVERDUE',     label: 'Khi nhiệm vụ đã quá hạn (Cảnh báo quá hạn)' },
-    { code: 'REQUEST_PROGRESS', label: 'Khi người quản lý yêu cầu cập nhật tiến độ' },
-    { code: 'REMIND_REPORT',    label: 'Khi cán bộ gửi báo cáo tiến độ mới' },
-    { code: 'REPORT_APPROVED',  label: 'Khi báo cáo được xác nhận hoàn thành' },
-    { code: 'REPORT_REJECTED',  label: 'Khi báo cáo bị yêu cầu bổ sung / làm lại' },
-    { code: 'NEW_COMMENT',      label: 'Khi có nội dung trao đổi / bình luận mới' }
+    { code: 'TASK_NEW',              label: 'Khi có nhiệm vụ mới được giao' },
+    { code: 'TASK_GROUP_NEW',        label: 'Khi có nhiệm vụ nhóm mới' },
+    { code: 'TASK_UPDATED',          label: 'Khi nhiệm vụ được chỉnh sửa' },
+    { code: 'TASK_EXTENDED',         label: 'Khi nhiệm vụ được gia hạn' },
+    { code: 'TASK_CANCELLED',        label: 'Khi nhiệm vụ bị hủy' },
+    { code: 'REMIND_DEADLINE',       label: 'Khi sắp đến thời hạn hoàn thành (Nhắc việc)' },
+    { code: 'TASK_OVERDUE',          label: 'Khi nhiệm vụ đã quá hạn (Báo người thực hiện)' },
+    { code: 'TASK_OVERDUE_ASSIGNER', label: 'Khi nhiệm vụ đã giao bị quá hạn (Báo ngược cho Người giao việc)' },
+    { code: 'REQUEST_PROGRESS',      label: 'Khi người quản lý yêu cầu cập nhật tiến độ' },
+    { code: 'REMIND_REPORT',         label: 'Khi cán bộ gửi báo cáo tiến độ mới' },
+    { code: 'REPORT_APPROVED',       label: 'Khi báo cáo được xác nhận hoàn thành' },
+    { code: 'REPORT_REJECTED',       label: 'Khi báo cáo bị yêu cầu bổ sung / làm lại' },
+    { code: 'NEW_COMMENT',           label: 'Khi có nội dung trao đổi / bình luận mới' }
   ],
 
   async init() {
@@ -122,6 +123,36 @@ const SettingsController = {
     window.isAutoBackupEnabled = (s['ENABLE_DAILY_BACKUP'] === undefined || String(s['ENABLE_DAILY_BACKUP']).trim().toLowerCase() !== 'false');
     if (typeof window.renderAutoBackupToggleUI === 'function') {
       window.renderAutoBackupToggleUI();
+    }
+
+    // Bản tin Giao ban sáng & Tổng kết tuần (Zalo Bot)
+    const chkMorning = document.getElementById('set-enable-morning-briefing');
+    const selHour = document.getElementById('set-morning-briefing-hour');
+    const chkWeekly = document.getElementById('set-enable-weekly-summary');
+    const badgeMorning = document.getElementById('badge-trigger-morning');
+    const badgeWeekly = document.getElementById('badge-trigger-weekly');
+
+    const morningEnabled = (s['ENABLE_ZALO_DAILY_BRIEFING'] === undefined || String(s['ENABLE_ZALO_DAILY_BRIEFING']).trim().toLowerCase() !== 'false');
+    const weeklyEnabled = (s['ENABLE_ZALO_WEEKLY_SUMMARY'] === undefined || String(s['ENABLE_ZALO_WEEKLY_SUMMARY']).trim().toLowerCase() !== 'false');
+    const morningHour = parseInt(s['MORNING_BRIEFING_HOUR'], 10);
+    const safeHour = (!isNaN(morningHour) && morningHour >= 5 && morningHour <= 11) ? morningHour : 7;
+
+    if (chkMorning) chkMorning.checked = morningEnabled;
+    if (selHour) selHour.value = String(safeHour);
+    if (chkWeekly) chkWeekly.checked = weeklyEnabled;
+    if (badgeMorning) {
+      const active = Boolean(trig.hasMorningBriefing) && morningEnabled;
+      badgeMorning.className = active ? 'status-badge status-ACTIVE' : 'status-badge status-LOCKED';
+      badgeMorning.textContent = active
+        ? `🟢 Đang chạy (${String(safeHour).padStart(2, '0')}:00–${String(safeHour + 1).padStart(2, '0')}:00)`
+        : (morningEnabled ? '⚠️ Chưa cài Trigger' : '⚪ Đang tắt');
+    }
+    if (badgeWeekly) {
+      const activeW = Boolean(trig.hasWeeklySummary) && weeklyEnabled;
+      badgeWeekly.className = activeW ? 'status-badge status-ACTIVE' : 'status-badge status-LOCKED';
+      badgeWeekly.textContent = activeW
+        ? '🟢 Đang chạy (Thứ 6, 16:00–17:00)'
+        : (weeklyEnabled ? '⚠️ Chưa cài Trigger' : '⚪ Đang tắt');
     }
   },
 

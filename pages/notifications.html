@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Trung tâm Thông báo & Lịch sử Zalo Bot</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-notifications">
   <div class="app-layout">
@@ -48,7 +48,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm" id="btn-mark-all-read">✓ Đánh dấu tất cả đã đọc</button>
-              <details class="ui-details ui-export"><summary>Thao tác gửi</summary>
+              <details class="ui-details ui-export" id="box-notif-admin-actions" style="display:none;"><summary>Thao tác gửi</summary>
 <div class="ui-export-options"><button class="btn btn-primary btn-sm" id="btn-scan-deadlines-now">⚡ Quét Nhắc hạn & Quá hạn ngay</button>
               <button class="btn btn-outline btn-sm" id="btn-retry-all-failed">🔄 Thử gửi lại các tin lỗi</button></div>
 </details>
@@ -87,7 +87,10 @@
                 <option value="ALL">Tất cả loại thông báo</option>
                 <option value="TASK_NEW">Nhiệm vụ mới</option>
                 <option value="REMIND_DEADLINE">Nhắc việc sắp đến hạn</option>
-                <option value="TASK_OVERDUE">Cảnh báo quá hạn</option>
+                <option value="TASK_OVERDUE">Cảnh báo quá hạn (Người thực hiện)</option>
+                <option value="TASK_OVERDUE_ASSIGNER">Việc đã giao bị quá hạn (Người giao)</option>
+                <option value="DAILY_BRIEFING">Bản tin Giao ban sáng</option>
+                <option value="WEEKLY_SUMMARY">Tổng kết công việc tuần</option>
                 <option value="REMIND_REPORT">Báo cáo tiến độ mới</option>
                 <option value="REPORT_APPROVED">Xác nhận hoàn thành</option>
                 <option value="REPORT_REJECTED">Yêu cầu bổ sung / Làm lại</option>
@@ -103,7 +106,7 @@
 
         <!-- BẢNG LỊCH SỬ THÔNG BÁO -->
         <div class="card">
-          <div class="table-responsive">
+          <div class="table-responsive ui-mobile-cards-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -126,9 +129,9 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
-  <script src="../assets/js/notifications.js"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
+  <script src="../assets/js/notifications.js?v=20261209"></script>
   <script>
     window.markSingleRead = async function(notificationId) {
       await ApiClient.call('notifications.markRead', { notificationId: notificationId, markAll: false });
@@ -149,6 +152,10 @@
         document.getElementById('ntf-flt-scope').value = 'ALL';
       } else {
         document.getElementById('box-scope-filter').style.display = 'none';
+      }
+      if (user.Role === 'SUPER_ADMIN' || user.Role === 'MANAGER') {
+        const adminActions = document.getElementById('box-notif-admin-actions');
+        if (adminActions) adminActions.style.display = '';
       }
 
       await NotificationsController.loadNotifications();

@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Công việc & Nhiệm vụ Định kỳ</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261207">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-tasks">
   <div class="app-layout">
@@ -46,7 +46,23 @@
               </div>
             </div>
 
-            <details class="ui-task-filter"><summary>Bộ lọc công việc</summary>
+            <!-- Thanh tìm kiếm nhanh & Chip lọc trạng thái 1 chạm -->
+            <div class="ui-quick-filter-bar">
+              <div class="ui-quick-search-wrap">
+                <input type="search" id="quick-flt-keyword" class="form-control" placeholder="🔍 Tìm nhanh theo tên, mã NV, mã REC...">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-quick-search">Tìm</button>
+              </div>
+              <div class="ui-filter-chips" id="quick-status-chips" role="group" aria-label="Lọc nhanh theo trạng thái">
+                <button type="button" class="ui-chip active" data-status="ALL">Tất cả</button>
+                <button type="button" class="ui-chip ui-chip-danger" data-status="OVERDUE">Quá hạn</button>
+                <button type="button" class="ui-chip" data-status="WAITING_CONFIRM">Chờ xác nhận</button>
+                <button type="button" class="ui-chip" data-status="IN_PROGRESS">Đang làm</button>
+                <button type="button" class="ui-chip" data-status="PENDING">Chưa nhận</button>
+                <button type="button" class="ui-chip" data-status="COMPLETED">Hoàn thành</button>
+              </div>
+            </div>
+
+            <details class="ui-task-filter"><summary>Bộ lọc nâng cao</summary>
 <div class="form-grid"><div class="form-group">
                 <label class="form-label">Từ khóa</label>
                 <input type="text" id="flt-keyword" class="form-control" placeholder="Mã NV, tên, mã REC...">
@@ -322,8 +338,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261207"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js?v=20261207"></script>
   <script src="../assets/js/directive-advisor.js?v=20261207"></script>
   <script>
@@ -524,6 +540,10 @@
         includeDeleted: viewingTrash
       };
 
+      if (typeof App.renderTableSkeleton === 'function' && !currentTasks.length) {
+        App.renderTableSkeleton(document.getElementById('tbody-tasks'), 8, 5);
+      }
+
       let res;
       try {
         res = await ApiClient.call('tasks.list', filters);
@@ -668,7 +688,11 @@
     };
 
     window.deleteTaskPermanentRow = async function(taskId, btnEl) {
-      if (!confirm(`Xác nhận XÓA VĨNH VIỄN nhiệm vụ ${taskId} khỏi toàn bộ hệ thống?\n(Dữ liệu đã xóa sẽ không còn xuất hiện và không thể khôi phục)`)) return;
+      const ok = await App.confirmModal(
+        `Xác nhận XÓA VĨNH VIỄN nhiệm vụ ${taskId} khỏi toàn bộ hệ thống?\n(Dữ liệu đã xóa sẽ không còn xuất hiện và không thể khôi phục)`,
+        { title: 'Xóa vĩnh viễn nhiệm vụ', confirmText: 'Xóa vĩnh viễn', danger: true }
+      );
+      if (!ok) return;
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.textContent = 'Đang xóa...';
@@ -695,13 +719,22 @@
       const user = await App.initProtectedPage('tasks', 'Công việc');
       if (!user) return;
 
+      const syncQuickFiltersUi = () => {
+        const curStatus = document.getElementById('flt-status').value;
+        document.querySelectorAll('#quick-status-chips .ui-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-status') === curStatus);
+        });
+        const qInput = document.getElementById('quick-flt-keyword');
+        if (qInput) qInput.value = document.getElementById('flt-keyword').value;
+      };
+
       const params = new URLSearchParams(window.location.search);
       const status = params.get('status');
       const statusFilter = document.getElementById('flt-status');
       if (Array.from(statusFilter.options).some(option => option.value === status)) {
         statusFilter.value = status;
-        statusFilter.closest('details').open = true;
       }
+      syncQuickFiltersUi();
       if (params.get('tab') === 'recurring') {
         switchMainTab('recurring');
       } else {
@@ -713,7 +746,31 @@
       document.getElementById('tab-btn-tasks').addEventListener('click', () => switchMainTab('tasks'));
       document.getElementById('tab-btn-recurring').addEventListener('click', () => switchMainTab('recurring'));
 
-      document.getElementById('btn-apply-filter').addEventListener('click', fetchAndRenderTasks);
+      const quickInput = document.getElementById('quick-flt-keyword');
+      const runQuickSearch = () => {
+        document.getElementById('flt-keyword').value = quickInput.value.trim();
+        fetchAndRenderTasks();
+      };
+      document.getElementById('btn-quick-search').addEventListener('click', runQuickSearch);
+      quickInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runQuickSearch();
+        }
+      });
+      document.querySelectorAll('#quick-status-chips .ui-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const val = chip.getAttribute('data-status') || 'ALL';
+          document.getElementById('flt-status').value = val;
+          syncQuickFiltersUi();
+          fetchAndRenderTasks();
+        });
+      });
+
+      document.getElementById('btn-apply-filter').addEventListener('click', () => {
+        syncQuickFiltersUi();
+        fetchAndRenderTasks();
+      });
       document.getElementById('btn-reset-filter').addEventListener('click', () => {
         document.getElementById('flt-keyword').value = '';
         document.getElementById('flt-category').value = 'ALL';
@@ -724,6 +781,7 @@
         document.getElementById('flt-assignee').value = 'ALL';
         document.getElementById('flt-from').value = '';
         document.getElementById('flt-to').value = '';
+        syncQuickFiltersUi();
         fetchAndRenderTasks();
       });
 
@@ -735,7 +793,11 @@
 
       document.getElementById('btn-purge-cancelled').addEventListener('click', async () => {
         const cnt = document.getElementById('cnt-cancelled-purge').textContent;
-        if (!confirm(`Xác nhận XÓA VĨNH VIỄN toàn bộ ${cnt} nhiệm vụ ĐÃ HỦY khỏi hệ thống?\n(Mọi dữ liệu liên quan sẽ bị xóa sạch hoàn toàn và không thể khôi phục)`)) return;
+        const ok = await App.confirmModal(
+          `Xác nhận XÓA VĨNH VIỄN toàn bộ ${cnt} nhiệm vụ ĐÃ HỦY khỏi hệ thống?\n(Mọi dữ liệu liên quan sẽ bị xóa sạch hoàn toàn và không thể khôi phục)`,
+          { title: 'Dọn sạch nhiệm vụ đã hủy', confirmText: 'Xóa vĩnh viễn tất cả', danger: true }
+        );
+        if (!ok) return;
 
         const btn = document.getElementById('btn-purge-cancelled');
         btn.disabled = true;

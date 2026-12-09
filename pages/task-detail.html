@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Chi tiết Công việc & Báo cáo Nhiệm vụ</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-detail">
   <div class="app-layout">
@@ -19,7 +19,7 @@
       <header class="topbar" id="app-topbar"></header>
       <main class="content-container">
 
-        <div class="card" style="padding: 14px 20px;">
+        <div class="card ui-detail-action-card" style="padding: 14px 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <a href="./tasks.html" class="btn btn-outline btn-sm">← Danh sách công việc</a>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="action-buttons-bar"></div>
@@ -281,8 +281,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/reports.js"></script>
   <script>
@@ -465,7 +465,11 @@
     };
 
     window.handleRequestReportZalo = async function() {
-      const note = prompt('Nhập nội dung chỉ đạo nhắc cán bộ gửi báo cáo qua Zalo Bot:', 'Đề nghị đồng chí khẩn trương cập nhật tiến độ và gửi báo cáo kết quả thực hiện.');
+      const note = await App.promptModal(
+        'Nhập nội dung chỉ đạo nhắc cán bộ gửi báo cáo qua Zalo Bot:',
+        'Đề nghị đồng chí khẩn trương cập nhật tiến độ và gửi báo cáo kết quả thực hiện.',
+        { title: 'Nhắc báo cáo qua Zalo Bot', confirmText: 'Gửi nhắc việc', multiline: true }
+      );
       if (!note) return;
       const res = await ApiClient.call('reports.requestUpdate', { taskId: currentTaskId, note });
       App.toast(res.message, res.success ? 'success' : 'error');
@@ -479,7 +483,11 @@
     };
 
     window.handleCancelTask = async function() {
-      const reason = prompt('Nhập lý do hủy nhiệm vụ:', 'Điều chỉnh kế hoạch công tác');
+      const reason = await App.promptModal(
+        'Nhập lý do hủy nhiệm vụ:',
+        'Điều chỉnh kế hoạch công tác',
+        { title: 'Hủy nhiệm vụ', confirmText: 'Xác nhận hủy', multiline: true }
+      );
       if (!reason) return;
       const res = await ApiClient.call('tasks.cancel', { taskId: currentTaskId, reason });
       App.toast(res.message, res.success ? 'success' : 'error');
@@ -487,7 +495,11 @@
     };
 
     window.handleDeleteTaskPermanent = async function() {
-      if (!confirm('Xác nhận XÓA VĨNH VIỄN nhiệm vụ đã hủy này khỏi toàn bộ hệ thống?\n(Mọi báo cáo, lịch sử và bản ghi của nhiệm vụ này sẽ bị xóa hoàn toàn và không thể khôi phục)')) return;
+      const ok = await App.confirmModal(
+        'Xác nhận XÓA VĨNH VIỄN nhiệm vụ đã hủy này khỏi toàn bộ hệ thống?\n(Mọi báo cáo, lịch sử và bản ghi của nhiệm vụ này sẽ bị xóa hoàn toàn và không thể khôi phục)',
+        { title: 'Xóa vĩnh viễn nhiệm vụ', confirmText: 'Xóa vĩnh viễn', danger: true }
+      );
+      if (!ok) return;
       const btn = document.getElementById('btn-del-perm');
       if (btn) {
         btn.disabled = true;

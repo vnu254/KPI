@@ -1,17 +1,24 @@
-const CACHE_NAME = 'qlcv-cache-v18';
+const CACHE_NAME = 'qlcv-cache-v21';
 const STATIC_ASSETS = [
   './',
   './login.html',
   './dashboard.html',
-  './assets/css/style.css',
-  './assets/css/interface.css?v=2',
-  './assets/js/api.js',
-  './assets/js/app.js?v=20261207.3',
-  './assets/js/dashboard.js?v=20261207.3',
+  './manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon.svg',
+  './assets/css/style.css?v=20261209',
+  './assets/css/interface.css?v=20261209',
+  './assets/js/api.js?v=20261209',
+  './assets/js/app.js?v=20261209',
+  './assets/js/tasks.js?v=20261208',
+  './assets/js/dashboard.js?v=20261209',
+  './assets/js/notifications.js?v=20261209',
+  './assets/js/settings.js?v=20261209',
   './assets/js/kpi-export.js?v=20261207.5',
   './pages/kpi-monthly.html',
   './pages/directive-advisor.html',
-  './assets/js/directive-advisor.js',
+  './assets/js/directive-advisor.js?v=20261208',
   './assets/css/directive-advisor.css',
 ];
 

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tài liệu Hướng dẫn Sử dụng - Hệ thống QLCV, KPI &amp; Trợ lý Zalo Bot (v9.5.0)</title>
+  <style>
+    :root {
+      --navy: #10243b;
+      --navy-2: #17324f;
+      --blue: #194ab7;
+      --blue-soft: #eef4ff;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --border: #dce4ef;
+      --bg: #f3f6fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: var(--slate-900);
+      background: var(--bg);
+      line-height: 1.62;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(16,36,59,0.2);
+    }
+    .topbar-title { font-weight: 800; font-size: 15px; letter-spacing: 0.2px; }
+    .btn-print {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-print:hover { background: #1d4ed8; }
+    .container {
+      max-width: 980px;
+      margin: 24px auto 56px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 46px;
+      box-shadow: 0 6px 24px rgba(16,36,59,0.06);
+    }
+    .cover {
+      border-left: 6px solid var(--blue);
+      padding: 6px 0 6px 20px;
+      margin-bottom: 26px;
+    }
+    .cover .eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .cover h1 {
+      margin: 6px 0 8px;
+      font-size: 28px;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+    .cover p { margin: 0; color: var(--slate-500); font-size: 14.5px; }
+    .toc {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+    }
+    .toc h3 { margin: 0 0 8px; font-size: 14px; color: var(--navy); text-transform: uppercase; }
+    .toc ul { margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 18px; }
+    .toc a { color: var(--blue); text-decoration: none; font-weight: 600; font-size: 13.5px; }
+    .toc a:hover { text-decoration: underline; }
+    h2 {
+      margin: 34px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--navy);
+      color: var(--navy);
+      font-size: 20px;
+    }
+    h3 { margin: 22px 0 8px; color: var(--blue); font-size: 16px; }
+    h4 { margin: 16px 0 6px; color: var(--navy-2); font-size: 14.5px; }
+    p, li { font-size: 14.2px; color: var(--slate-700); }
+    ul, ol { padding-left: 22px; }
+    li { margin-bottom: 5px; }
+    .callout {
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 16px 0;
+      font-size: 13.8px;
+    }
+    .callout-tip { background: var(--blue-soft); border-left: 4px solid var(--blue); color: #1e3a8a; }
+    .callout-warn { background: var(--amber-soft); border-left: 4px solid #d97706; color: #78350f; }
+    figure {
+      margin: 20px 0 24px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      page-break-inside: avoid;
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--slate-500);
+      font-style: italic;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #edf3fa;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background: #fafcff; }
+    code {
+      background: #eef2f7;
+      color: #0f2942;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 12.8px;
+      font-weight: 600;
+    }
+    pre {
+      background: #0f243b;
+      color: #f8fafc;
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 10px 0 16px;
+      page-break-inside: avoid;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .badge-admin { background: #dbeafe; color: #1d4ed8; }
+    .badge-mgr { background: #fef3c7; color: #b45309; }
+    .badge-user { background: #dcfce7; color: #15803d; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fafcff;
+    }
+    .mini-card strong { color: var(--navy); display: block; margin-bottom: 6px; }
+    @media (max-width: 720px) {
+      .container { margin: 0; border-radius: 0; padding: 22px 18px; }
+      .cover h1 { font-size: 22px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .topbar { display: none; }
+      .container { box-shadow: none; border: none; margin: 0; padding: 0; max-width: 100%; }
+      h2 { page-break-after: avoid; }
+      table, figure, pre, .callout { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">📘 HƯỚNG DẪN SỬ DỤNG — HỆ THỐNG QLCV, ĐÁNH GIÁ KPI &amp; TRỢ LÝ ZALO BOT (v9.5.0)</div>
+    <button class="btn-print" onclick="window.print()">🖨️ In / Lưu PDF</button>
+  </header>
+
+  <main class="container">
+    <section class="cover">
+      <div class="eyebrow">Tài liệu Hướng dẫn Sử dụng Nội bộ • Phiên bản 9.5.0</div>
+      <h1>Hệ thống Quản lý Công việc, Đánh giá KPI &amp; Trợ lý Điều hành Zalo Bot</h1>
+      <p>Hướng dẫn đầy đủ thao tác trên Web App (Máy tính / Điện thoại PWA) và trọn bộ lệnh điều hành tức thì qua Zalo Bot cho Chỉ huy, Quản lý và Cán bộ thực hiện.</p>
+    </section>
+
+    <nav class="toc">
+      <h3>Mục lục nhanh</h3>
+      <ul>
+        <li><a href="#p1">Phần I. Tổng quan hệ thống &amp; 3 cấp phân quyền</a></li>
+        <li><a href="#p2">Phần II. Hướng dẫn sử dụng Web App &amp; PWA</a></li>
+        <li><a href="#p2-zalo">II.2. Liên kết tài khoản với Zalo Bot</a></li>
+        <li><a href="#p2-kpi">II.5. Đánh giá KPI 10/16 cột &amp; Tự động hóa</a></li>
+        <li><a href="#p3">Phần III. Cẩm nang lệnh Trợ lý Zalo Bot</a></li>
+        <li><a href="#p3-giao">III.4. Giao nhiều việc cho nhiều người (1 lần)</a></li>
+        <li><a href="#p3-auto">III.5. Bản tin Giao ban sáng &amp; Tổng kết tuần</a></li>
+        <li><a href="#p4">Phần IV. Xử lý sự cố thường gặp</a></li>
+      </ul>
+    </nav>
+
+    <div class="callout callout-tip">
+      <strong>💡 2 kênh làm việc đồng bộ 100%:</strong> Dùng <strong>Web App / App PWA trên điện thoại</strong> khi cần lập bảng KPI, đính kèm minh chứng Drive, xem biểu đồ hoặc xuất Word/Excel/PDF; dùng <strong>Trợ lý Zalo Bot</strong> (phản hồi ~2–4 giây) để tra cứu, cập nhật tiến độ, duyệt báo cáo và giao việc hàng loạt ngay trên Zalo.
+    </div>
+
+    <!-- PHẦN I -->
+    <h2 id="p1">PHẦN I. TỔNG QUAN HỆ THỐNG &amp; 3 CẤP PHÂN QUYỀN</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%;">Nhóm quyền</th>
+          <th style="width:24%;">Đối tượng</th>
+          <th>Phạm vi chức năng trên Web App &amp; Zalo Bot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-admin">SUPER_ADMIN</span></td>
+          <td>Chỉ huy / Quản trị hệ thống</td>
+          <td>Quản trị toàn đơn vị, tài khoản, bộ phận, cấu hình Zalo Bot, Google Calendar, Trigger tự động, sao lưu Drive; xem, giao, duyệt &amp; tổng hợp KPI toàn hệ thống.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-mgr">MANAGER</span></td>
+          <td>Cán bộ quản lý / Phụ trách bộ phận</td>
+          <td>Giao việc, theo dõi, đôn đốc, xét duyệt &amp; chấm điểm báo cáo, xem Gợi ý Chỉ đạo và bảng KPI cho các cán bộ thuộc bộ phận mình quản lý.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-user">USER</span></td>
+          <td>Cán bộ thực hiện nhiệm vụ</td>
+          <td>Tự tạo công việc cá nhân, tiếp nhận nhiệm vụ được giao, cập nhật tiến độ, nộp báo cáo kèm minh chứng Drive, tự đánh giá KPI tháng và liên kết Zalo cá nhân.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <img src="./images/dashboard_ui_guide.svg" alt="Giao diện Bảng điều khiển Web App Quản lý Công việc và KPI">
+      <figcaption>Hình 1: Giao diện Bảng điều khiển Web App — hỗ trợ chuyển đổi 3 góc nhìn (Toàn hệ thống / Đơn vị / Việc của tôi), 6 biểu đồ Chart.js và truy cập nhanh Gợi ý Chỉ đạo.</figcaption>
+    </figure>
+
+    <!-- PHẦN II -->
+    <h2 id="p2">PHẦN II. HƯỚNG DẪN SỬ DỤNG WEB APP</h2>
+
+    <h3>1. Đăng nhập, Khôi phục mật khẩu &amp; Cài ứng dụng lên Điện thoại (PWA)</h3>
+    <ul>
+      <li><strong>Đăng nhập:</strong> Mở đường dẫn Web App → nhập <strong>Email</strong> và <strong>Mật khẩu</strong> → bấm <em>Đăng nhập Hệ thống</em>. Mỗi tài khoản chỉ giữ 1 phiên đăng nhập gần nhất để bảo mật.</li>
+      <li><strong>Quên mật khẩu:</strong> Chọn <em>Quên mật khẩu?</em> → nhập Email → bấm <em>Lấy mã OTP</em>. Mã xác minh 6 số gửi song song qua <strong>Zalo Bot &amp; Gmail</strong> (hiệu lực 10 phút, tối đa 5 lần nhập sai).</li>
+      <li><strong>Cài lên màn hình chính điện thoại (PWA):</strong>
+        <ul>
+          <li><em>Android (Chrome):</em> Bấm nút <code>⋮</code> góc trên phải → <strong>Thêm vào Màn hình chính / Cài đặt ứng dụng</strong>.</li>
+          <li><em>iPhone (Safari):</em> Bấm nút <strong>Chia sẻ (↑)</strong> → <strong>Thêm vào MH chính</strong>.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3 id="p2-zalo">2. Liên kết Zalo Bot cho tài khoản cá nhân (Làm 1 lần duy nhất)</h3>
+    <ol>
+      <li>Mở mục <strong>👤 Hồ sơ &amp; Zalo Bot</strong> trên thanh menu trái (hoặc mục <strong>☰ Thêm</strong> ở thanh dưới cùng trên điện thoại).</li>
+      <li><strong>Cách 1 (Tự động 1 chạm — nhanh nhất):</strong> Bấm <em>Tạo mã liên kết</em> (nhận mã dạng <code>LK_482910</code>) → mở Zalo nhắn đúng mã đó cho <strong>Zalo Bot của đơn vị</strong> → <strong>Bot tự động lưu và liên kết ngay</strong> mà không cần quay lại Web bấm kiểm tra.</li>
+      <li><strong>Cách 2 (Lấy Chat ID trong 2 giây):</strong> Nhắn 1 chữ <code>ID</code> cho Zalo Bot để lấy mã <code>Zalo Chat ID</code> gửi cho Quản trị viên hoặc dán vào mục Hồ sơ. Ngoài ra, <code>SUPER_ADMIN</code> có thể vào <em>Cài đặt Hệ thống → Tab Zalo Bot → 📡 Dò Chat ID vừa nhắn cho Bot</em> để lấy nhanh danh sách cán bộ vừa nhắn tin (chạy mượt cả ở chế độ Webhook).</li>
+      <li>Bấm <em>🚀 Gửi tin nhắn kiểm thử</em> để xác nhận Zalo đã nhận tin thành công.</li>
+    </ol>
+
+    <h3>3. Quy trình Quản lý Công việc trọn vòng đời</h3>
+    <figure>
+      <img src="./images/task_kpi_lifecycle.jpg" alt="Quy trình 5 bước Quản lý Công việc và Đánh giá KPI">
+      <figcaption>Hình 2: Chu trình khép kín 5 bước từ Giao việc → Tiếp nhận → Cập nhật Tiến độ → Báo cáo minh chứng Drive → Duyệt, Chấm điểm &amp; Xuất KPI.</figcaption>
+    </figure>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <strong>A. Tạo công việc &amp; Giao nhiệm vụ</strong>
+        Mở <em>📋 Quản lý Công việc → + Tạo công việc</em>. Hỗ trợ Việc cá nhân, Nhiệm vụ giao 1 người, Nhiệm vụ nhóm nhiều người phối hợp và <strong>Chuỗi Định kỳ</strong> (ngày/tuần/tháng/năm, tự tránh ngày nghỉ lễ). Có thể điền sẵn <em>Thông tin KPI</em> để cuối tháng tự tổng hợp.
+      </div>
+      <div class="mini-card">
+        <strong>B. Tiếp nhận, Cập nhật &amp; Nộp báo cáo</strong>
+        Mở chi tiết công việc → bấm <em>Tiếp nhận</em> → cập nhật <code>% tiến độ</code> hoặc trao đổi tại mục <em>Bình luận</em>. Khi hoàn thành, bấm <em>📤 Gửi Báo cáo Kết quả</em> kèm hình ảnh/tài liệu minh chứng (tối đa 15MB/tệp, tự lưu lên Google Drive theo tháng).
+      </div>
+      <div class="mini-card">
+        <strong>C. Xét duyệt &amp; Chấm điểm</strong>
+        Vào <em>📈 Báo cáo &amp; Đánh giá</em>: xem minh chứng Drive rồi chọn <em>✅ Xác nhận hoàn thành</em> (tự tính điểm <code>40% Đúng hạn + 60% Chất lượng</code>) hoặc <em>⚠️ Yêu cầu bổ sung / Làm lại</em> (tự báo Zalo về cho cán bộ).
+      </div>
+      <div class="mini-card">
+        <strong>D. 🧭 Gợi ý Chỉ đạo (Quản lý / Chỉ huy)</strong>
+        Tự động phân tích 100% nội bộ việc cấp dưới thành 3 lớp: <em>Lớp 1 (Quá hạn/Gấp)</em>, <em>Lớp 2 (Thẩm định/Phê duyệt)</em>, <em>Lớp 3 (Gom cụm chỉ đạo)</em> — giúp chỉ huy tạo nhanh nhiệm vụ chỉ đạo kèm huy hiệu tiến độ Cha–Con <code>[REF:...]</code>.
+      </div>
+    </div>
+
+    <h3 id="p2-kpi">4. Đánh giá KPI Tháng &amp; Hệ thống Tự động hóa</h3>
+    <figure>
+      <img src="./images/kpi_automation_ecosystem.jpg" alt="Đánh giá KPI 10 và 16 cột cùng 4 lịch tự động hóa">
+      <figcaption>Hình 3: Bảng Đánh giá KPI Tháng (Mẫu 10 &amp; 16 cột, xuất Word/Excel công thức sống) kết nối đồng bộ với 4 lịch tự động hóa Zalo Bot, Gmail, Google Calendar &amp; Google Drive.</figcaption>
+    </figure>
+    <ul>
+      <li><strong>Mẫu 1 (10 cột — Danh mục công việc):</strong> Chọn Tháng hoặc Khoảng ngày → tự kéo việc đã giao (nhiệm vụ định kỳ cùng chuỗi tự gộp thành 1 dòng). Hỗ trợ nhập tay hoặc <strong>nhập hàng loạt từ Excel</strong> theo file mẫu.</li>
+      <li><strong>Mẫu 2 (16 cột — Chấm điểm KPI):</strong> Nhập thực tế 4 tiêu chí <code>A (Số lượng)</code>, <code>B (Chất lượng)</code>, <code>C (Tiến độ)</code>, <code>D (Lãnh đạo/Chỉ đạo)</code> và số lỗi → hệ thống tự tính <code>KPI TB = (A+B+C+D)/4</code>, tổng điểm và xếp loại (<code>≥90</code> Xuất sắc, <code>70–89.9</code> Tốt, <code>50–69.9</code> Hoàn thành, <code>&lt;50</code> Không hoàn thành).</li>
+      <li><strong>Kết xuất &amp; Tổng hợp:</strong> Xuất <strong>Word (.doc)</strong> chuẩn khổ A4 ngang (font Times New Roman, đủ tiêu ngữ Đảng bộ/Chi bộ &amp; phần ký), xuất <strong>Excel (.xlsx)</strong> giữ nguyên công thức sống, và xem <strong>Tab Tổng hợp Toàn đơn vị</strong> cho Quản lý/Admin.</li>
+      <li><strong>Cài đặt Hệ thống (<code>SUPER_ADMIN</code>):</strong> Quản lý mốc nhắc trước hạn, bật/tắt từng loại thông báo, cấu hình <code>Zalo Bot Token</code>, <code>Google Calendar ID</code>, bật/tắt tự sao lưu CSDL hằng đêm + xoay vòng bản lưu Drive, và tra cứu <code>AUDIT_LOG</code>.</li>
+    </ul>
+
+    <!-- PHẦN III -->
+    <h2 id="p3">PHẦN III. CẨM NANG SỬ DỤNG TRỢ LÝ ZALO BOT (v9.5.0)</h2>
+    <p>Zalo Bot hoạt động theo cơ chế <strong>Webhook xử lý tức thì (~2–4 giây)</strong>, tự áp dụng đúng phân quyền 3 cấp và chỉ phản hồi trong <strong>khung chat riêng 1–1</strong> với tài khoản đã liên kết Zalo.</p>
+
+    <figure>
+      <img src="./images/zalo_bot_guide.svg" alt="Minh họa sử dụng Trợ lý Zalo Bot trên điện thoại">
+      <figcaption>Hình 4: Trái — Tra cứu danh sách việc, báo cáo hoàn thành bằng số thứ tự (1, 2) và tra cứu KPI; Phải — Giao 5 nhiệm vụ cho 2 cán bộ cùng lúc trong 1 tin nhắn và xác nhận 1 lần.</figcaption>
+    </figure>
+
+    <div class="callout callout-warn">
+      <strong>⚡ 2 Mẹo dùng siêu nhanh trên điện thoại:</strong><br>
+      1. <strong>Gõ có dấu hay không dấu đều được:</strong> <code>VIEC Minh</code> = <code>VIỆC Minh</code>, <code>QUAHAN</code> = <code>QUÁ HẠN</code>, <code>DUYET</code> = <code>DUYỆT</code>.<br>
+      2. <strong>Dùng số thứ tự ngắn (<code>1, 2, 3...</code>) thay mã dài <code>NV_202612_xxxxxx</code>:</strong> Sau khi xem danh sách bằng <code>VIEC</code>, <code>QUAHAN</code>, <code>HOMNAY</code>, <code>CHIDAO</code> hoặc <code>CHODUYET</code>, Bot ghi nhớ danh sách đó trong <strong>15 phút</strong> để bạn gõ nhanh <code>CHITIET 1</code>, <code>XONG 1 | Đã nộp</code>, <code>NHAC 2</code>, <code>DUYET 1 95</code>!
+    </div>
+
+    <h3>1. Bảng lệnh Tra cứu nhanh (Không cần mở Web)</h3>
+    <table>
+      <thead>
+        <tr><th style="width:28%;">Lệnh nhắn cho Bot</th><th>Tác dụng</th><th style="width:28%;">Ví dụ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>MENU</code> / <code>HELP</code> / <code>?</code></td><td>Hiện toàn bộ hướng dẫn lệnh đúng theo quyền của bạn</td><td><code>MENU</code></td></tr>
+        <tr><td><code>ID</code> / <code>CHATID</code> / <code>LAYID</code></td><td>Lấy ngay mã <code>Zalo Chat ID</code> của bạn (dùng được cả khi chưa liên kết)</td><td><code>ID</code></td></tr>
+        <tr><td><code>DS [từ khóa] [trang]</code> / <code>USER</code></td><td>Xem danh sách thành viên kèm mã <code>USR_xxxx</code> và trạng thái Zalo</td><td><code>DS</code>, <code>DS HCKT</code></td></tr>
+        <tr><td><code>VIEC [tên/mã USR] [trang]</code></td><td>Xem nhiệm vụ đang mở (hạn, tiến độ %, trạng thái, mã NV)</td><td><code>VIEC</code>, <code>VIEC Minh</code>, <code>VIEC Minh 2</code></td></tr>
+        <tr><td><code>HOMNAY [tên]</code> / <code>TUANNAY [tên]</code></td><td>Xem việc đến hạn hôm nay (+ quá hạn) / 7 ngày tới</td><td><code>HOMNAY</code>, <code>TUANNAY Hùng</code></td></tr>
+        <tr><td><code>QUAHAN [tên]</code> / <code>SAPHAN [ngày]</code></td><td>Liệt kê việc quá hạn / sắp đến hạn (mặc định 2 ngày)</td><td><code>QUAHAN</code>, <code>SAPHAN 5</code></td></tr>
+        <tr><td><code>CHITIET &lt;STT/Mã NV&gt;</code></td><td>Xem đầy đủ nội dung, người giao, hạn, bình luận &amp; báo cáo mới nhất</td><td><code>CHITIET 1</code></td></tr>
+        <tr><td><code>THONGKE</code></td><td>Tóm tắt nhanh tổng việc / đang làm / hoàn thành / quá hạn / chờ duyệt</td><td><code>THONGKE</code></td></tr>
+        <tr><td><code>KPI [YYYY-MM] [tên]</code></td><td>Xem kết quả KPI tháng (<code>A%, B%, C%, D%</code>, tổng điểm, xếp loại)</td><td><code>KPI</code>, <code>KPI 2026-12 Minh</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>2. Bảng lệnh Thao tác cho Cán bộ thực hiện</h3>
+    <table>
+      <thead>
+        <tr><th style="width:32%;">Lệnh nhắn cho Bot</th><th>Tác dụng</th><th style="width:30%;">Ví dụ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>NHAN &lt;STT/Mã&gt;</code></td><td>Xác nhận tiếp nhận nhiệm vụ mới</td><td><code>NHAN 1</code></td></tr>
+        <tr><td><code>TIENDO &lt;STT/Mã&gt; &lt;0-100&gt; [ghi chú]</code></td><td>Cập nhật % tiến độ + đồng bộ Google Calendar</td><td><code>TIENDO 1 80 Đã xong dự thảo</code></td></tr>
+        <tr><td><code>XONG &lt;STT/Mã&gt; | &lt;Kết quả&gt;</code></td><td>Nộp báo cáo hoàn thành <strong>100%</strong> và báo Zalo người giao</td><td><code>XONG 1 | Đã gửi văn bản</code></td></tr>
+        <tr><td><code>BAOCAO &lt;STT/Mã&gt; &lt;%&gt; | &lt;Kết quả&gt;</code></td><td>Nộp báo cáo tiến độ chính thức ở mức % bất kỳ</td><td><code>BAOCAO 1 70 | Xong 2/3 bếp ăn</code></td></tr>
+        <tr><td><code>BL &lt;STT/Mã&gt; &lt;nội dung&gt;</code></td><td>Gửi bình luận / trao đổi vào công việc</td><td><code>BL 1 Đề nghị bổ sung số liệu</code></td></tr>
+        <tr><td><code>TAOVIEC &lt;Tên việc&gt; | &lt;Hạn&gt;</code></td><td>Tạo nhanh công việc cá nhân (+ đồng bộ Calendar)</td><td><code>TAOVIEC Rà soát hồ sơ | 12/12 16:30</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>3. Bảng lệnh Điều hành dành cho Chỉ huy / Quản lý</h3>
+    <table>
+      <thead>
+        <tr><th style="width:32%;">Lệnh nhắn cho Bot</th><th>Tác dụng</th><th style="width:30%;">Ví dụ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>CHODUYET [trang]</code></td><td>Danh sách báo cáo chờ xét duyệt (kèm số tệp minh chứng)</td><td><code>CHODUYET</code></td></tr>
+        <tr><td><code>DUYET &lt;STT/Mã&gt; [điểm] [nhận xét]</code></td><td>Duyệt hoàn thành, chấm điểm &amp; báo lại cán bộ</td><td><code>DUYET 1 95 Làm tốt, đúng hạn</code></td></tr>
+        <tr><td><code>TRAVE &lt;STT/Mã&gt; &lt;lý do&gt;</code></td><td>Yêu cầu bổ sung / làm lại báo cáo</td><td><code>TRAVE 1 Bổ sung bảng tổng hợp</code></td></tr>
+        <tr><td><code>NHAC &lt;STT/Mã&gt; [lời nhắc]</code></td><td>Gửi tin đôn đốc ngay sang Zalo người thực hiện</td><td><code>NHAC 2 Khẩn trương báo cáo</code></td></tr>
+        <tr><td><code>NHAC QUAHAN</code> / <code>NHAC SAPHAN</code></td><td>Đôn đốc hàng loạt việc quá hạn / sắp hạn (có bước xác nhận)</td><td><code>NHAC QUAHAN</code></td></tr>
+        <tr><td><code>GIAHAN &lt;STT/Mã&gt; &lt;Hạn mới&gt; [lý do]</code></td><td>Gia hạn thời gian hoàn thành (+ cập nhật lịch)</td><td><code>GIAHAN 2 15/12 17:00 Chờ số liệu</code></td></tr>
+        <tr><td><code>CHUYEN &lt;STT/Mã&gt; &lt;Tên/Mã&gt; [lý do]</code></td><td>Chuyển giao nhiệm vụ cho cán bộ khác</td><td><code>CHUYEN 2 Hùng Điều chuyển việc</code></td></tr>
+        <tr><td><code>DONVI</code> / <code>CHIDAO</code> / <code>KPI DONVI</code></td><td>Xem tiến độ các bộ phận / việc cần chỉ đạo gấp / KPI toàn đơn vị</td><td><code>DONVI</code>, <code>CHIDAO</code>, <code>KPI DONVI</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="p3-giao">4. Hướng dẫn GIAO 1 VIỆC &amp; GIAO NHIỀU VIỆC CHO NHIỀU NGƯỜI (1 tin nhắn)</h3>
+    <p>Khi quên cú pháp, chỉ cần nhắn <strong><code>GIAO</code></strong> (hoặc <code>GIAO ?</code>) — Bot gửi lại ngay hướng dẫn copy sẵn. Hỗ trợ viết tắt hạn hoàn thành: <code>12/12 16:00</code> (tự hiểu năm hiện tại), <code>12/12</code> (mặc định 17:00), <code>HN 16:00</code> (hôm nay), <code>NM 09:00</code> (ngày mai). Tối đa <strong>25 nhiệm vụ/lần gửi</strong> và có thể trộn cả 4 kiểu dưới đây:</p>
+
+    <h4>Kiểu 1 — Giao nhanh 1 việc:</h4>
+    <pre>GIAO Minh | Tổng hợp báo cáo quân số tuần | 10/12 16:00</pre>
+
+    <h4>Kiểu 2 — Giao nhiều việc gom theo từng người (khuyên dùng khi 1 người nhận nhiều việc):</h4>
+    <pre>GIAO
+@Minh:
+- Báo cáo quân số tuần | 10/12 16:00
+- Kiểm tra bảo đảm bếp ăn | 11/12 11:00
+- Tổng hợp đề xuất cuối tháng | 15/12
+@Hùng:
+- Rà soát hồ sơ TGSX | 12/12 17:00
+- Chuẩn bị giáo án huấn luyện | NM 09:00</pre>
+
+    <h4>Kiểu 3 — Giao nhiều việc mỗi dòng 1 người &amp; Kiểu 4 — Giao cùng 1 việc cho nhiều người (dấu phẩy):</h4>
+    <pre>GIAO
+Minh | Báo cáo quân số tuần | 10/12 16:00
+Hùng | Rà soát hồ sơ TGSX | 12/12 17:00
+Minh, Hùng, Lan | Nộp báo cáo tự đánh giá KPI tháng 12 | 25/12 16:00</pre>
+
+    <p><strong>Bước xác nhận an toàn:</strong> Bot kiểm tra toàn bộ các dòng (nếu có dòng sai ngày hoặc trùng tên nhiều người sẽ báo rõ số dòng + gợi ý mã <code>USR_xxxx</code>). Khi hợp lệ, Bot gửi bảng tóm tắt kèm mã 8 ký tự → bạn chỉ cần nhắn <code>XÁC NHẬN &lt;MÃ&gt;</code> (hoặc <code>HỦY &lt;MÃ&gt;</code>) trong vòng 15 phút để tạo toàn bộ nhiệm vụ, đồng bộ Google Calendar và gửi thông báo Zalo cho từng người.</p>
+
+    <h3 id="p3-auto">5. Bản tin &amp; Lịch tự động của Hệ thống</h3>
+    <ul>
+      <li><strong>07:00 – 08:00 hằng ngày (Bản tin Giao ban sáng):</strong> Tự gửi riêng cho từng cán bộ việc đến hạn hôm nay / quá hạn; riêng Chỉ huy &amp; Quản lý có thêm số báo cáo đang chờ duyệt.</li>
+      <li><strong>Mỗi 15 phút:</strong> Tự nhắc việc sắp đến hạn (24h, 3h, 1h, 30p...) và cảnh báo quá hạn (tự dự phòng sang Gmail nếu Zalo lỗi).</li>
+      <li><strong>16:00 – 17:00 Thứ Sáu hằng tuần (Tổng kết tuần):</strong> Thống kê việc hoàn thành trong tuần và việc tồn đọng sang tuần tới.</li>
+      <li><strong>00:15 hằng đêm:</strong> Tự sinh nhiệm vụ định kỳ, đồng bộ lịch, sao lưu CSDL sang Google Drive và dọn tệp mồ côi.</li>
+    </ul>
+
+    <!-- PHẦN IV -->
+    <h2 id="p4">PHẦN IV. XỬ LÝ SỰ CỐ THƯỜNG GẶP</h2>
+    <table>
+      <thead>
+        <tr><th style="width:34%;">Tình huống</th><th>Cách xử lý nhanh</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Nhắn cho Zalo Bot nhưng không thấy trả lời</td><td>Kiểm tra mục <em>Hồ sơ &amp; Zalo Bot</em> đã hiện <strong>✅ Đã liên kết</strong> chưa; lưu ý chỉ nhắn trong <strong>khung chat riêng 1–1</strong> với Bot.</td></tr>
+        <tr><td>Lệnh <code>GIAO</code> báo trùng tên nhiều cán bộ</td><td>Gõ <code>DS &lt;tên&gt;</code> để lấy đúng mã <code>USR_xxxx</code> rồi thay vào lệnh (VD: <code>@USR_0002:</code>).</td></tr>
+        <tr><td>Gõ số thứ tự <code>CHITIET 1</code> báo không tìm thấy</td><td>Số thứ tự được lưu trong 15 phút; gõ lại <code>VIEC</code> hoặc <code>QUAHAN</code> để làm mới danh sách.</td></tr>
+        <tr><td>Web chưa hiện giao diện mới sau khi cập nhật</td><td>Nhấn <code>Ctrl + F5</code> trên máy tính hoặc đóng hẳn ứng dụng PWA trên điện thoại rồi mở lại.</td></tr>
+        <tr><td>Không nhận được OTP khôi phục mật khẩu qua Zalo</td><td>Kiểm tra hộp thư <strong>Gmail</strong> đã đăng ký (OTP gửi song song cả 2 kênh), hoặc liên hệ <code>SUPER_ADMIN</code> cấp lại mật khẩu.</td></tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

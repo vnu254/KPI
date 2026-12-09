@@ -95,6 +95,13 @@ const DashboardController = {
     const dateFrom = document.getElementById('db-flt-from')?.value || '';
     const dateTo = document.getElementById('db-flt-to')?.value || '';
 
+    if (!this.rawData && typeof App.renderTableSkeleton === 'function') {
+      App.renderTableSkeleton(document.getElementById('tbody-sa-groups'), 8, 3);
+      App.renderTableSkeleton(document.getElementById('tbody-mg-confirm'), 4, 3);
+      App.renderTableSkeleton(document.getElementById('tbody-mg-remind'), 4, 3);
+      App.renderTableSkeleton(document.getElementById('tbody-us-tasks'), 4, 3);
+    }
+
     const requestVersion = ++this.requestVersion;
     let res;
     try {
@@ -329,6 +336,20 @@ const DashboardController = {
     }
   },
 
+  switchChartTab(chartKey) {
+    document.querySelectorAll('.ui-chart-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-chart-tab') === chartKey);
+    });
+    document.querySelectorAll('.ui-chart-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === 'chart-panel-' + chartKey);
+    });
+    if (this.chartInstances[chartKey]) {
+      setTimeout(() => {
+        if (this.chartInstances[chartKey]) this.chartInstances[chartKey].resize();
+      }, 20);
+    }
+  },
+
   renderAllSixCharts(charts) {
     if (!charts || typeof Chart === 'undefined') return;
 
@@ -465,7 +486,11 @@ const DashboardController = {
   },
 
   async quickRemindZalo(taskId) {
-    const note = prompt('Nhập lời nhắc gửi qua Zalo Bot cho cán bộ:', 'Đề nghị đồng chí khẩn trương cập nhật tiến độ và gửi báo cáo kết quả.');
+    const note = await App.promptModal(
+      'Nhập lời nhắc gửi qua Zalo Bot cho cán bộ:',
+      'Đề nghị đồng chí khẩn trương cập nhật tiến độ và gửi báo cáo kết quả.',
+      { title: 'Nhắc tiến độ qua Zalo Bot', confirmText: 'Gửi nhắc việc', multiline: true }
+    );
     if (!note) return;
     const res = await ApiClient.call('reports.requestUpdate', { taskId, note });
     App.toast(res.message, res.success ? 'success' : 'error');

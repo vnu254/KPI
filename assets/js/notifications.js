@@ -13,7 +13,10 @@ const NotificationsController = {
     TASK_CANCELLED:   'Hủy nhiệm vụ',
     REMIND_DEADLINE:  'Nhắc việc sắp đến hạn',
     REMIND_REPORT:    'Báo cáo tiến độ mới',
-    TASK_OVERDUE:     'Cảnh báo quá hạn',
+    TASK_OVERDUE:          'Cảnh báo quá hạn (Người thực hiện)',
+    TASK_OVERDUE_ASSIGNER: 'Việc đã giao bị quá hạn (Người giao)',
+    DAILY_BRIEFING:        'Bản tin Giao ban sáng',
+    WEEKLY_SUMMARY:        'Tổng kết công việc tuần',
     REQUEST_PROGRESS: 'Yêu cầu báo cáo tiến độ',
     REPORT_APPROVED:  'Xác nhận hoàn thành',
     REPORT_REJECTED:  'Yêu cầu bổ sung / Làm lại',
@@ -52,6 +55,11 @@ const NotificationsController = {
       limit: 120
     };
 
+    const tbodyPre = document.getElementById('tbody-notifications');
+    if (typeof App.renderTableSkeleton === 'function' && tbodyPre && !tbodyPre.children.length) {
+      App.renderTableSkeleton(tbodyPre, 8, 4);
+    }
+
     const res = await ApiClient.call('notifications.list', payload);
     if (!res.success) {
       App.toast(res.message, 'error');
@@ -79,32 +87,32 @@ const NotificationsController = {
         : '---';
 
       return `
-        <tr style="${!n.Is_Read_In_App ? 'background:#f8fafc;' : ''}">
-          <td>
+        <tr style="${!n.Is_Read_In_App ? 'background:var(--surface-muted);' : ''}">
+          <td data-label="Mã TB / Thời gian">
             <strong>${App.escapeHtml(n.Notification_ID)}</strong>
             <div style="font-size:11px;color:var(--slate-500);">${App.escapeHtml(n.Created_At)}</div>
           </td>
-          <td>
+          <td data-label="Phân loại & Nhiệm vụ">
             <span class="role-badge role-SUPER_ADMIN">${App.escapeHtml(typeLabel)}</span>
             <div style="margin-top:4px;">Nhiệm vụ: ${taskLink}</div>
           </td>
-          <td>
+          <td data-label="Người nhận">
             <strong>${App.escapeHtml(n.Recipient_Name)}</strong>
             <div style="font-size:11px;color:var(--slate-500);">
               ${n.Target_Zalo_Chat_ID ? `ChatID: <code>${App.escapeHtml(n.Target_Zalo_Chat_ID)}</code>` : App.escapeHtml(n.Target_Email)}
             </div>
           </td>
-          <td>
+          <td data-label="Nội dung">
             <div style="font-weight:700;color:var(--navy-800);">${App.escapeHtml(n.Title)}</div>
             <div style="font-size:12px;white-space:pre-wrap;color:var(--slate-700);max-width:380px;">${App.escapeHtml(n.Message_Body)}</div>
           </td>
-          <td>${this.renderChannelBadge(n.Channel)}</td>
-          <td>
+          <td data-label="Kênh gửi">${this.renderChannelBadge(n.Channel)}</td>
+          <td data-label="Trạng thái">
             ${this.renderSendStatusBadge(n.Send_Status)}
             ${n.Error_Message ? `<div style="font-size:11px;color:var(--danger);margin-top:3px;">${App.escapeHtml(n.Error_Message)}</div>` : ''}
           </td>
-          <td><small>${n.Retry_Count || 0} lần</small></td>
-          <td style="white-space:nowrap;">
+          <td data-label="Thử lại"><small>${n.Retry_Count || 0} lần</small></td>
+          <td class="mobile-card-actions" style="white-space:nowrap;">
             ${!n.Is_Read_In_App ? `<button class="btn btn-outline btn-sm" onclick="markSingleRead('${App.escapeHtml(n.Notification_ID)}')">Đã đọc</button>` : ''}
             ${n.Send_Status === 'FAILED' ? `<button class="btn btn-primary btn-sm" onclick="retrySingleNotif('${App.escapeHtml(n.Notification_ID)}')">🔄 Gửi lại</button>` : ''}
           </td>

@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Cài đặt Hệ thống & Cấu hình Zalo Bot</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261120">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-settings">
   <div class="app-layout">
@@ -145,6 +145,45 @@
             </div>
           </div>
 
+          <!-- CÀI ĐẶT BẢN TIN GIAO BAN SÁNG & TỔNG KẾT TUẦN (ZALO BOT) -->
+          <div style="padding:14px 16px;margin-bottom:16px;background:var(--blue-50, #eff6ff);border:1px solid var(--blue-100, #bfdbfe);border-radius:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div style="font-weight:700;color:var(--navy-800);font-size:14.5px;">☀️ Bản tin Giao ban Sáng & Tổng kết Tuần tự động qua Zalo Bot</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span id="badge-trigger-morning" class="status-badge status-ACTIVE">Đang tải...</span>
+                <span id="badge-trigger-weekly" class="status-badge status-ACTIVE">Đang tải...</span>
+              </div>
+            </div>
+            <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end;margin-bottom:12px;">
+              <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;padding:8px 10px;background:var(--white);border:1px solid var(--slate-200);border-radius:8px;">
+                <input type="checkbox" id="set-enable-morning-briefing" checked>
+                <span>Bật Bản tin Giao ban sáng hằng ngày</span>
+              </label>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="margin-bottom:4px;">Khung giờ gửi Giao ban sáng</label>
+                <select id="set-morning-briefing-hour" class="form-control">
+                  <option value="6">06:00 – 07:00</option>
+                  <option value="7" selected>07:00 – 08:00 (Mặc định)</option>
+                  <option value="8">08:00 – 09:00</option>
+                  <option value="9">09:00 – 10:00</option>
+                  <option value="10">10:00 – 11:00</option>
+                </select>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;padding:8px 10px;background:var(--white);border:1px solid var(--slate-200);border-radius:8px;">
+                <input type="checkbox" id="set-enable-weekly-summary" checked>
+                <span>Bật Tổng kết tuần (Chiều Thứ 6, 16h–17h)</span>
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-save-briefing-config">💾 Lưu lịch Giao ban & Cập nhật Trigger</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-test-morning-briefing">📨 Gửi thử Giao ban sáng vào Zalo của tôi</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-test-weekly-summary">📊 Gửi thử Tổng kết tuần</button>
+            </div>
+            <small style="color:var(--slate-500);display:block;margin-top:8px;">
+              Mỗi sáng Bot tự gửi danh sách việc đến hạn hôm nay / quá hạn tới từng cán bộ đã liên kết Zalo (riêng Chỉ huy & Quản lý có thêm số báo cáo chờ duyệt).
+            </small>
+          </div>
+
           <!-- CÔNG TẮC BẬT / TẮT RIÊNG TỰ ĐỘNG SAO LƯU CSDL HẰNG NGÀY -->
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px;margin-bottom:16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">
             <div>
@@ -233,9 +272,9 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261120"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
-  <script src="../assets/js/settings.js?v=20261120"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
+  <script src="../assets/js/settings.js?v=20261209"></script>
   <script>
     window.isAutoBackupEnabled = true;
 
@@ -281,6 +320,57 @@
 
       document.getElementById('test-bot-chatid').value = user.Zalo_Chat_ID || '';
       await SettingsController.init();
+
+      // Lưu cấu hình & Trigger Bản tin Giao ban sáng + Tổng kết tuần
+      document.getElementById('btn-save-briefing-config').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-save-briefing-config');
+        btn.disabled = true;
+        btn.textContent = 'Đang cập nhật Trigger...';
+        try {
+          const res = await ApiClient.call('settings.saveBriefingConfig', {
+            enableMorningBriefing: document.getElementById('set-enable-morning-briefing').checked,
+            morningHour: Number(document.getElementById('set-morning-briefing-hour').value) || 7,
+            enableWeeklySummary: document.getElementById('set-enable-weekly-summary').checked
+          });
+          App.toast(res.message, res.success ? 'success' : 'error');
+          if (res.success) await SettingsController.loadAllSettings();
+        } catch (err) {
+          App.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '💾 Lưu lịch Giao ban & Cập nhật Trigger';
+        }
+      });
+
+      document.getElementById('btn-test-morning-briefing').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-test-morning-briefing');
+        btn.disabled = true;
+        btn.textContent = 'Đang gửi thử...';
+        try {
+          const res = await ApiClient.call('settings.testMorningBriefing', { type: 'MORNING' });
+          App.toast(res.message, res.success ? 'success' : 'error');
+        } catch (err) {
+          App.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '📨 Gửi thử Giao ban sáng vào Zalo của tôi';
+        }
+      });
+
+      document.getElementById('btn-test-weekly-summary').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-test-weekly-summary');
+        btn.disabled = true;
+        btn.textContent = 'Đang gửi thử...';
+        try {
+          const res = await ApiClient.call('settings.testMorningBriefing', { type: 'WEEKLY' });
+          App.toast(res.message, res.success ? 'success' : 'error');
+        } catch (err) {
+          App.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '📊 Gửi thử Tổng kết tuần';
+        }
+      });
 
       // Bật / Tắt tự động sao lưu CSDL hằng ngày
       document.getElementById('btn-toggle-auto-backup').addEventListener('click', async () => {

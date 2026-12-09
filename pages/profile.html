@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Hồ sơ cá nhân & Liên kết Zalo Bot</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-profile">
   <div class="app-layout">
@@ -18,7 +18,7 @@
     <div class="main-wrapper">
       <header class="topbar" id="app-topbar"></header>
       <main class="content-container">
-        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));">
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));">
 
           <!-- KHỐI 1: THÔNG TIN CÁ NHÂN & CẤU HÌNH NHẮC VIỆC -->
           <div class="card">
@@ -108,8 +108,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await App.initProtectedPage('profile', 'Thông tin Cá nhân & Liên kết Zalo Bot');
@@ -157,6 +157,16 @@
           targetId: user.User_ID,
           chatId: chatId
         });
+        if (res.success) {
+          user.Zalo_Chat_ID = chatId;
+          user.Zalo_Linked = true;
+          const sess = ApiClient.getSession();
+          if (sess && sess.user) {
+            sess.user.Zalo_Chat_ID = chatId;
+            sess.user.Zalo_Linked = true;
+            ApiClient.saveSession(sess);
+          }
+        }
         App.toast(res.message, res.success ? 'success' : 'error');
       });
 
@@ -179,6 +189,14 @@
         const res = await ApiClient.call('zalo.verifyLinkByPolling', { linkCode: code });
         if (res.success && res.data && res.data.chatId) {
           document.getElementById('prof-zalo-chatid').value = res.data.chatId;
+          user.Zalo_Chat_ID = res.data.chatId;
+          user.Zalo_Linked = true;
+          const sess = ApiClient.getSession();
+          if (sess && sess.user) {
+            sess.user.Zalo_Chat_ID = res.data.chatId;
+            sess.user.Zalo_Linked = true;
+            ApiClient.saveSession(sess);
+          }
           App.toast('Đã tìm thấy Chat ID: ' + res.data.chatId + ' và liên kết thành công!');
         } else {
           App.toast(res.message || 'Chưa tìm thấy tin nhắn chứa mã này.', 'error');
@@ -188,6 +206,10 @@
       // Test gửi tin nhắn Zalo Bot trực tiếp
       document.getElementById('btn-test-zalo').addEventListener('click', async () => {
         const chatId = document.getElementById('prof-zalo-chatid').value.trim();
+        if (user.Role !== 'SUPER_ADMIN' && chatId && chatId !== (user.Zalo_Chat_ID || '')) {
+          App.toast('Vui lòng bấm "Lưu & Xác nhận" để lưu Chat ID mới trước khi gửi tin kiểm thử.', 'error');
+          return;
+        }
         const res = await ApiClient.call('zalo.testDirectSend', { chatId: chatId });
         App.toast(res.message, res.success ? 'success' : 'error');
       });

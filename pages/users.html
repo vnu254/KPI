@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Cán bộ & Đơn vị</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-users">
   <div class="app-layout">
@@ -28,7 +28,7 @@
               <button class="btn btn-outline btn-sm" id="btn-open-create-group">+ Thêm Bộ phận / Đơn vị</button>
             </div>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive ui-mobile-cards-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -52,7 +52,7 @@
           <div class="card-header">
             <div class="card-title">Đơn vị</div>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive ui-mobile-cards-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -93,8 +93,8 @@
         </div>
         <div class="form-grid">
           <div class="form-group" id="group-pwd">
-            <label class="form-label">Mật khẩu khởi tạo *</label>
-            <input type="text" id="u-password" class="form-control" value="Donvi@123">
+            <label class="form-label">Mật khẩu khởi tạo (Tối thiểu 6 ký tự) *</label>
+            <input type="password" id="u-password" class="form-control" placeholder="Nhập mật khẩu mạnh..." minlength="6" autocomplete="new-password">
           </div>
           <div class="form-group">
             <label class="form-label">Chức vụ</label>
@@ -166,8 +166,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script>
     let allUsersList = [];
     let allGroupsList = [];
@@ -177,6 +177,9 @@
     }
 
     async function loadUsersAndGroups() {
+      if (typeof App.renderTableSkeleton === 'function' && !allUsersList.length) {
+        App.renderTableSkeleton(document.getElementById('tbody-users'), 8, 4);
+      }
       const res = await ApiClient.call('users.list');
       if (!res.success) {
         App.toast(res.message, 'error');
@@ -202,17 +205,17 @@
 
       tbody.innerHTML = allUsersList.map(u => `
         <tr>
-          <td><strong>${App.escapeHtml(u.User_ID)}</strong></td>
-          <td>
+          <td data-label="Mã CB"><strong>${App.escapeHtml(u.User_ID)}</strong></td>
+          <td data-label="Họ và tên">
             <div><strong>${App.escapeHtml(u.Full_Name)}</strong></div>
             <small style="color: var(--slate-500);">${App.escapeHtml(u.Position || '')}</small>
           </td>
-          <td>${App.escapeHtml(u.Email)}</td>
-          <td>${App.escapeHtml(u.Group_Name)}</td>
-          <td><span class="role-badge role-${App.escapeHtml(u.Role)}">${App.escapeHtml(u.Role)}</span></td>
-          <td>${u.Zalo_Chat_ID ? `<code>${App.escapeHtml(u.Zalo_Chat_ID)}</code>` : '<span style="color:#94a3b8;">Chưa liên kết</span>'}</td>
-          <td><span class="status-badge status-${App.escapeHtml(u.Status)}">${App.escapeHtml(u.Status)}</span></td>
-          <td>
+          <td data-label="Email">${App.escapeHtml(u.Email)}</td>
+          <td data-label="Bộ phận / Đơn vị">${App.escapeHtml(u.Group_Name)}</td>
+          <td data-label="Nhóm quyền"><span class="role-badge role-${App.escapeHtml(u.Role)}">${App.escapeHtml(u.Role)}</span></td>
+          <td data-label="Zalo Chat ID">${u.Zalo_Chat_ID ? `<code>${App.escapeHtml(u.Zalo_Chat_ID)}</code>` : '<span style="color:#94a3b8;">Chưa liên kết</span>'}</td>
+          <td data-label="Trạng thái"><span class="status-badge status-${App.escapeHtml(u.Status)}">${App.escapeHtml(u.Status)}</span></td>
+          <td class="mobile-card-actions">
             ${isSuperAdmin ? `
               <button class="btn btn-outline btn-sm" onclick="openEditUser('${App.escapeHtml(u.User_ID)}')">Sửa</button>
               <button class="btn btn-outline btn-sm" onclick="toggleLock('${App.escapeHtml(u.User_ID)}')">${u.Status === 'ACTIVE' ? 'Khóa' : 'Mở'}</button>
@@ -227,11 +230,11 @@
       const tbody = document.getElementById('tbody-groups');
       tbody.innerHTML = allGroupsList.map(g => `
         <tr>
-          <td><strong>${App.escapeHtml(g.Group_ID)}</strong></td>
-          <td><span class="role-badge role-SUPER_ADMIN">${App.escapeHtml(g.Group_Code)}</span></td>
-          <td><strong>${App.escapeHtml(g.Group_Name)}</strong></td>
-          <td>${g.Zalo_Group_Chat_ID ? `<code>${App.escapeHtml(g.Zalo_Group_Chat_ID)}</code>` : '---'}</td>
-          <td>${App.escapeHtml(g.Description || '')}</td>
+          <td data-label="Mã Đơn vị"><strong>${App.escapeHtml(g.Group_ID)}</strong></td>
+          <td data-label="Ký hiệu"><span class="role-badge role-SUPER_ADMIN">${App.escapeHtml(g.Group_Code)}</span></td>
+          <td data-label="Tên Bộ phận / Đơn vị"><strong>${App.escapeHtml(g.Group_Name)}</strong></td>
+          <td data-label="Zalo Group Chat ID">${g.Zalo_Group_Chat_ID ? `<code>${App.escapeHtml(g.Zalo_Group_Chat_ID)}</code>` : '---'}</td>
+          <td data-label="Mô tả">${App.escapeHtml(g.Description || '')}</td>
         </tr>
       `).join('');
     }
@@ -248,6 +251,7 @@
       document.getElementById('u-group').value = u.Group_ID;
       document.getElementById('u-phone').value = u.Phone || '';
       document.getElementById('u-zalo').value = u.Zalo_Chat_ID || '';
+      document.getElementById('u-password').required = false;
       document.getElementById('group-pwd').style.display = 'none';
       document.getElementById('modal-user').classList.add('open');
     };
@@ -259,7 +263,11 @@
     };
 
     window.resetUserPwd = async function(userId) {
-      const newPassword = prompt('Nhập mật khẩu mới (tối thiểu 6 ký tự) để cấp lại cho cán bộ:', 'Donvi@123');
+      const newPassword = await App.promptModal(
+        'Nhập mật khẩu mới (tối thiểu 6 ký tự) để cấp lại cho cán bộ:',
+        '',
+        { title: 'Cấp lại mật khẩu', confirmText: 'Cập nhật mật khẩu', inputType: 'password', placeholder: 'Tối thiểu 6 ký tự...' }
+      );
       if (!newPassword) return;
       const res = await ApiClient.call('users.adminResetPassword', { userId, newPassword });
       App.toast(res.message, res.success ? 'success' : 'error');
@@ -278,6 +286,8 @@
       document.getElementById('btn-open-create-user').addEventListener('click', () => {
         document.getElementById('form-user').reset();
         document.getElementById('u-id').value = '';
+        document.getElementById('u-password').value = '';
+        document.getElementById('u-password').required = true;
         document.getElementById('modal-user-title').textContent = 'Tạo Tài khoản Cán bộ Mới';
         document.getElementById('group-pwd').style.display = 'block';
         document.getElementById('modal-user').classList.add('open');

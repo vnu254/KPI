@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Báo cáo Tiến độ & Đánh giá Kết quả</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-reports">
   <div class="app-layout">
@@ -96,7 +96,7 @@
           <div class="card-header">
             <div class="card-title">Danh sách Báo cáo Tiến độ & Phê duyệt Kết quả</div>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive ui-mobile-cards-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -123,7 +123,7 @@
           <div class="card-header">
             <div class="card-title">Bảng Tổng hợp Kết quả Chấm điểm & Xếp loại Cán bộ</div>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive ui-mobile-cards-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -237,8 +237,8 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js"></script>
   <script src="../assets/js/reports.js"></script>
   <script>
@@ -308,6 +308,9 @@
         periodMonth: document.getElementById('flt-month').value
       };
 
+      if (typeof App.renderTableSkeleton === 'function' && !allReportsData.length) {
+        App.renderTableSkeleton(document.getElementById('tbody-reports'), 9, 4);
+      }
       const res = await ApiClient.call('reports.list', payload);
       if (!res.success) {
         App.toast(res.message, 'error');
@@ -336,24 +339,24 @@
 
           return `
             <tr>
-              <td><strong>${App.escapeHtml(r.Report_ID)}</strong><br><small style="color:var(--slate-500);">${App.escapeHtml(r.Reported_At)}</small></td>
-              <td>
+              <td data-label="Mã báo cáo"><strong>${App.escapeHtml(r.Report_ID)}</strong><br><small style="color:var(--slate-500);">${App.escapeHtml(r.Reported_At)}</small></td>
+              <td data-label="Nhiệm vụ">
                 <a href="./task-detail.html?id=${encodeURIComponent(r.Task_ID)}" style="font-weight:700;color:var(--blue-600);text-decoration:none;">${App.escapeHtml(r.Task_Title)}</a>
                 <div><small style="color:var(--slate-500);">${App.escapeHtml(r.Task_ID)} | ${App.escapeHtml(r.Group_Name)}</small></div>
               </td>
-              <td><strong>${App.escapeHtml(r.Reporter_Name)}</strong></td>
-              <td>
+              <td data-label="Người báo cáo"><strong>${App.escapeHtml(r.Reporter_Name)}</strong></td>
+              <td data-label="Nội dung & Kết quả">
                 <div><strong>Kết quả:</strong> ${App.escapeHtml(r.Result_Summary)}</div>
                 <div style="font-size:12px;color:var(--slate-700);margin-top:2px;">${App.escapeHtml(r.Report_Content)}</div>
               </td>
-              <td>${TaskUI.renderProgressBar(r.Progress_Percent)}</td>
-              <td>${ReportUI.renderEvidenceLinks(r.Evidence_Files)}</td>
-              <td>${ReportUI.renderReviewBadge(r.Review_Status)}</td>
-              <td>
+              <td data-label="Tiến độ">${TaskUI.renderProgressBar(r.Progress_Percent)}</td>
+              <td data-label="Minh chứng">${ReportUI.renderEvidenceLinks(r.Evidence_Files)}</td>
+              <td data-label="Trạng thái duyệt">${ReportUI.renderReviewBadge(r.Review_Status)}</td>
+              <td data-label="Ý kiến xét duyệt">
                 <div style="font-size:13px;">${App.escapeHtml(r.Reviewer_Comment || '---')}</div>
                 ${r.Reviewed_At ? `<small style="color:var(--slate-500);">Duyệt bởi: ${App.escapeHtml(r.Reviewer_Name)}</small>` : ''}
               </td>
-              <td style="white-space:nowrap;">${reviewBtnHtml}</td>
+              <td class="mobile-card-actions" style="white-space:nowrap;">${reviewBtnHtml}</td>
             </tr>
           `;
         }).join('');
@@ -365,19 +368,19 @@
       } else {
         tbodyScr.innerHTML = allScoresData.map(s => `
           <tr>
-            <td><code>${App.escapeHtml(s.Score_ID)}</code></td>
-            <td><strong>${App.escapeHtml(s.Period_Month)}</strong></td>
-            <td>
+            <td data-label="Mã điểm"><code>${App.escapeHtml(s.Score_ID)}</code></td>
+            <td data-label="Kỳ tháng"><strong>${App.escapeHtml(s.Period_Month)}</strong></td>
+            <td data-label="Cán bộ">
               <strong>${App.escapeHtml(s.User_Name)}</strong>
               <div><small style="color:var(--slate-500);">${App.escapeHtml(s.User_Position)}</small></div>
             </td>
-            <td>${App.escapeHtml(s.Group_Name)}</td>
-            <td><a href="./task-detail.html?id=${encodeURIComponent(s.Task_ID)}" style="color:var(--blue-600);font-weight:600;text-decoration:none;">${App.escapeHtml(s.Task_Title)}</a></td>
-            <td><strong>${s.Timeliness_Score}</strong></td>
-            <td><strong>${s.Quality_Score}</strong></td>
-            <td><strong style="font-size:15px;color:var(--navy-800);">${s.Total_Score}</strong></td>
-            <td>${ReportUI.renderRankBadge(s.Rating_Rank)}</td>
-            <td>
+            <td data-label="Bộ phận">${App.escapeHtml(s.Group_Name)}</td>
+            <td data-label="Nhiệm vụ"><a href="./task-detail.html?id=${encodeURIComponent(s.Task_ID)}" style="color:var(--blue-600);font-weight:600;text-decoration:none;">${App.escapeHtml(s.Task_Title)}</a></td>
+            <td data-label="Đúng hạn (40%)"><strong>${s.Timeliness_Score}</strong></td>
+            <td data-label="Chất lượng (60%)"><strong>${s.Quality_Score}</strong></td>
+            <td data-label="Tổng điểm"><strong style="font-size:15px;color:var(--navy-800);">${s.Total_Score}</strong></td>
+            <td data-label="Xếp loại">${ReportUI.renderRankBadge(s.Rating_Rank)}</td>
+            <td data-label="Nhận xét">
               <div>${App.escapeHtml(s.Evaluation_Note)}</div>
               <small style="color:var(--slate-500);">Người chấm: ${App.escapeHtml(s.Evaluator_Name)}</small>
             </td>

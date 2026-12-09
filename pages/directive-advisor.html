@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Phân tích Việc Cấp dưới & Gợi ý Nhiệm vụ Chỉ đạo</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261121">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
   <link rel="stylesheet" href="../assets/css/directive-advisor.css?v=20261121">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
 </head>
 <body class="ui-advisor">
   <div class="app-layout">
@@ -194,8 +194,8 @@
   <datalist id="dl-complexity"></datalist>
   <datalist id="dl-progress-text"></datalist>
 
-  <script src="../assets/js/api.js?v=20261121"></script>
-  <script src="../assets/js/app.js?v=20261207.3"></script>
+  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js?v=20261121"></script>
   <script src="../assets/js/directive-advisor.js?v=20261121"></script>
   <script>
@@ -854,9 +854,11 @@
 
       const dupSelected = selectedList.filter(s => s.duplicateInfo && s.duplicateInfo.isDuplicate).length;
       if (dupSelected > 0) {
-        if (!confirm(`Trong ${selectedList.length} mục đã chọn có ${dupSelected} mục được cảnh báo nghi trùng với việc sẵn có của bạn.\nBạn vẫn chắc chắn muốn tạo thêm?`)) {
-          return;
-        }
+        const ok = await App.confirmModal(
+          `Trong ${selectedList.length} mục đã chọn có ${dupSelected} mục được cảnh báo nghi trùng với việc sẵn có của bạn.\nBạn vẫn chắc chắn muốn tạo thêm?`,
+          { title: 'Cảnh báo nhiệm vụ nghi trùng', confirmText: 'Vẫn tạo thêm' }
+        );
+        if (!ok) return;
       }
 
       isSavingBatch = true;

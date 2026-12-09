@@ -3,19 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hệ thống Quản lý Công việc Nội bộ</title>
-  <script src="../assets/js/api.js"></script>
+  <title>Chuyển hướng - Hệ thống Quản lý Công việc</title>
   <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      const sess = ApiClient.getSession();
-      if (sess && sess.token) {
-        window.location.replace('./dashboard.html');
-      } else {
-        window.location.replace('./login.html');
-      }
-    });
+    window.location.replace('../index.html' + window.location.search + window.location.hash);
   </script>
-  <link rel="stylesheet" href="../assets/css/interface.css?v=2">
 </head>
-<body class="ui-entry"><main class="entry-state" role="status">Đang mở hệ thống…</main></body>
+<body></body>
 </html>

@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="'Segoe UI', Roboto, Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f2942" flood-opacity="0.08"/>
+    </filter>
+    <linearGradient id="brandBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#194ab7"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="720" rx="14" fill="#f3f6fb"/>
+
+  <!-- Left Navy Sidebar -->
+  <rect x="0" y="0" width="250" height="720" rx="14" fill="#10243b"/>
+  <rect x="230" y="0" width="20" height="720" fill="#10243b"/>
+
+  <!-- Brand -->
+  <rect x="22" y="22" width="44" height="44" rx="10" fill="url(#brandBg)" stroke="#527ba8" stroke-width="1"/>
+  <text x="44" y="51" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">QL</text>
+  <text x="78" y="41" fill="#ffffff" font-size="14" font-weight="800">QUẢN LÝ CÔNG VIỆC</text>
+  <text x="78" y="59" fill="#9fb7d6" font-size="11">Hệ thống điều hành &amp; KPI</text>
+  <line x1="20" y1="84" x2="230" y2="84" stroke="#224166" stroke-width="1"/>
+
+  <!-- Sidebar Menu -->
+  <text x="24" y="110" fill="#89a7cc" font-size="10.5" font-weight="700" letter-spacing="0.8">CÔNG VIỆC</text>
+  <rect x="16" y="120" width="218" height="38" rx="8" fill="#24496f"/>
+  <text x="30" y="144" fill="#ffffff" font-size="13.5" font-weight="700">📊  Bảng điều khiển</text>
+  <text x="30" y="182" fill="#d5e2f2" font-size="13">📋  Quản lý Công việc</text>
+  <text x="30" y="218" fill="#d5e2f2" font-size="13">🧭  Gợi ý Chỉ đạo</text>
+  <text x="30" y="254" fill="#d5e2f2" font-size="13">📅  Lịch công việc</text>
+
+  <text x="24" y="294" fill="#89a7cc" font-size="10.5" font-weight="700" letter-spacing="0.8">BÁO CÁO &amp; KPI</text>
+  <text x="30" y="322" fill="#d5e2f2" font-size="13">📈  Báo cáo &amp; Đánh giá</text>
+  <text x="30" y="358" fill="#d5e2f2" font-size="13">🏅  Đánh giá KPI</text>
+
+  <text x="24" y="398" fill="#89a7cc" font-size="10.5" font-weight="700" letter-spacing="0.8">THÔNG BÁO</text>
+  <text x="30" y="426" fill="#d5e2f2" font-size="13">🔔  Thông báo &amp; Zalo</text>
+  <rect x="196" y="412" width="26" height="20" rx="10" fill="#dc2626"/>
+  <text x="209" y="426" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">5</text>
+
+  <text x="24" y="466" fill="#89a7cc" font-size="10.5" font-weight="700" letter-spacing="0.8">QUẢN TRỊ &amp; TÀI KHOẢN</text>
+  <text x="30" y="494" fill="#d5e2f2" font-size="13">👥  Cán bộ &amp; Đơn vị</text>
+  <text x="30" y="530" fill="#d5e2f2" font-size="13">👤  Hồ sơ &amp; Zalo Bot</text>
+  <text x="30" y="566" fill="#d5e2f2" font-size="13">⚙️  Cài đặt Hệ thống</text>
+
+  <!-- Sidebar Footer -->
+  <rect x="16" y="622" width="218" height="80" rx="10" fill="#17324f"/>
+  <text x="28" y="646" fill="#cfe0f5" font-size="11.5">Tài khoản: <tspan fill="#ffffff" font-weight="700">Nguyễn Văn An</tspan></text>
+  <text x="28" y="667" fill="#9fb7d6" font-size="11.5">Phiên bản: 9.5 (KPI &amp; Zalo Bot)</text>
+  <text x="28" y="688" fill="#86efac" font-size="11.5" font-weight="700">Zalo: ✅ Đã liên kết</text>
+
+  <!-- Topbar -->
+  <rect x="250" y="0" width="1030" height="64" fill="#ffffff"/>
+  <line x1="250" y1="64" x2="1280" y2="64" stroke="#dce4ef" stroke-width="1"/>
+  <text x="278" y="40" fill="#10243b" font-size="21" font-weight="800">Tổng quan &amp; Điều hành</text>
+
+  <!-- Topbar Right Controls -->
+  <rect x="850" y="16" width="142" height="32" rx="8" fill="#194ab7"/>
+  <text x="921" y="37" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">📥 Xuất Báo cáo</text>
+  <rect x="1004" y="16" width="148" height="32" rx="8" fill="#eef4ff" stroke="#bfdbfe"/>
+  <text x="1078" y="37" text-anchor="middle" fill="#194ab7" font-size="12.5" font-weight="700">🧭 Gợi ý Chỉ đạo</text>
+  <rect x="1164" y="16" width="96" height="32" rx="16" fill="#dbeafe"/>
+  <text x="1212" y="36" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="800">SUPER_ADMIN</text>
+
+  <!-- Role View Switcher Bar -->
+  <rect x="274" y="80" width="982" height="48" rx="10" fill="#ffffff" stroke="#dce4ef" filter="url(#shadow)"/>
+  <text x="292" y="109" fill="#17324f" font-size="12.5" font-weight="700">Chế độ Dashboard:</text>
+  <rect x="424" y="90" width="122" height="28" rx="7" fill="#194ab7"/>
+  <text x="485" y="108" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Toàn hệ thống</text>
+  <rect x="556" y="90" width="84" height="28" rx="7" fill="#fff" stroke="#bccadd"/>
+  <text x="598" y="108" text-anchor="middle" fill="#17324f" font-size="12" font-weight="600">Đơn vị</text>
+  <rect x="650" y="90" width="104" height="28" rx="7" fill="#fff" stroke="#bccadd"/>
+  <text x="702" y="108" text-anchor="middle" fill="#17324f" font-size="12" font-weight="600">Việc của tôi</text>
+  <rect x="1082" y="90" width="156" height="28" rx="7" fill="#f2f5fa" stroke="#dce4ef"/>
+  <text x="1160" y="108" text-anchor="middle" fill="#294360" font-size="12" font-weight="600">🔄 Làm mới số liệu</text>
+
+  <!-- 4 KPI Stat Cards -->
+  <!-- Card 1 -->
+  <g filter="url(#shadow)">
+    <rect x="274" y="144" width="232" height="96" rx="10" fill="#ffffff" stroke="#dce4ef"/>
+    <rect x="274" y="144" width="5" height="96" rx="2" fill="#0f2942"/>
+    <text x="294" y="172" fill="#64748b" font-size="12.5" font-weight="600">Tổng số Công việc</text>
+    <text x="294" y="212" fill="#10243b" font-size="34" font-weight="800">48</text>
+    <text x="294" y="230" fill="#64748b" font-size="11.5">Toàn đơn vị tháng 12</text>
+  </g>
+  <!-- Card 2 -->
+  <g filter="url(#shadow)">
+    <rect x="524" y="144" width="232" height="96" rx="10" fill="#ffffff" stroke="#dce4ef"/>
+    <rect x="524" y="144" width="5" height="96" rx="2" fill="#15803d"/>
+    <text x="544" y="172" fill="#64748b" font-size="12.5" font-weight="600">Đã hoàn thành</text>
+    <text x="544" y="212" fill="#15803d" font-size="34" font-weight="800">32</text>
+    <text x="544" y="230" fill="#15803d" font-size="11.5" font-weight="600">Tỷ lệ hoàn thành 66.7%</text>
+  </g>
+  <!-- Card 3 -->
+  <g filter="url(#shadow)">
+    <rect x="774" y="144" width="232" height="96" rx="10" fill="#ffffff" stroke="#dce4ef"/>
+    <rect x="774" y="144" width="5" height="96" rx="2" fill="#d97706"/>
+    <text x="794" y="172" fill="#64748b" font-size="12.5" font-weight="600">Sắp đến hạn (48h)</text>
+    <text x="794" y="212" fill="#d97706" font-size="34" font-weight="800">9</text>
+    <text x="794" y="230" fill="#b45309" font-size="11.5">Đang bám sát nhắc Zalo</text>
+  </g>
+  <!-- Card 4 -->
+  <g filter="url(#shadow)">
+    <rect x="1024" y="144" width="232" height="96" rx="10" fill="#ffffff" stroke="#dce4ef"/>
+    <rect x="1024" y="144" width="5" height="96" rx="2" fill="#b91c1c"/>
+    <text x="1044" y="172" fill="#64748b" font-size="12.5" font-weight="600">Nhiệm vụ Quá hạn</text>
+    <text x="1044" y="212" fill="#b91c1c" font-size="34" font-weight="800">7</text>
+    <text x="1044" y="230" fill="#b91c1c" font-size="11.5" font-weight="600">Cần đôn đốc xử lý ngay</text>
+  </g>
+
+  <!-- Main Content Split: Left Task Table Card, Right Charts Card -->
+  <!-- Left Card -->
+  <g filter="url(#shadow)">
+    <rect x="274" y="258" width="600" height="440" rx="12" fill="#ffffff" stroke="#dce4ef"/>
+    <text x="294" y="290" fill="#10243b" font-size="15.5" font-weight="800">📋 Công việc cần xử lý &amp; theo dõi</text>
+    <rect x="738" y="269" width="118" height="28" rx="7" fill="#194ab7"/>
+    <text x="797" y="287" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">+ Tạo công việc</text>
+
+    <!-- Table Header -->
+    <rect x="294" y="308" width="560" height="34" rx="6" fill="#edf3fa"/>
+    <text x="308" y="330" fill="#294360" font-size="11.5" font-weight="700">CÔNG VIỆC / NHIỆM VỤ</text>
+    <text x="582" y="330" fill="#294360" font-size="11.5" font-weight="700">TIẾN ĐỘ</text>
+    <text x="728" y="330" fill="#294360" font-size="11.5" font-weight="700">TRẠNG THÁI</text>
+
+    <!-- Row 1 -->
+    <text x="308" y="368" fill="#0f172a" font-size="13" font-weight="700">Tổng hợp báo cáo quân số tuần 50</text>
+    <text x="308" y="386" fill="#64748b" font-size="11">NV_202612_482101 • Nguyễn Minh • Hạn 10/12</text>
+    <rect x="582" y="366" width="90" height="8" rx="4" fill="#e2e8f0"/>
+    <rect x="582" y="366" width="72" height="8" rx="4" fill="#2563eb"/>
+    <text x="680" y="374" fill="#334155" font-size="11.5" font-weight="700">80%</text>
+    <rect x="728" y="357" width="108" height="24" rx="12" fill="#dbeafe"/>
+    <text x="782" y="373" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="700">Đang thực hiện</text>
+    <line x1="294" y1="402" x2="854" y2="402" stroke="#edf2f7"/>
+
+    <!-- Row 2 -->
+    <text x="308" y="428" fill="#0f172a" font-size="13" font-weight="700">Kiểm tra công tác bảo đảm bếp ăn &amp; ATTP</text>
+    <text x="308" y="446" fill="#64748b" font-size="11">NV_202612_510294 • Trần Hùng • Hạn 09/12</text>
+    <rect x="582" y="426" width="90" height="8" rx="4" fill="#e2e8f0"/>
+    <rect x="582" y="426" width="90" height="8" rx="4" fill="#15803d"/>
+    <text x="680" y="434" fill="#15803d" font-size="11.5" font-weight="700">100%</text>
+    <rect x="728" y="417" width="108" height="24" rx="12" fill="#ffedd5"/>
+    <text x="782" y="433" text-anchor="middle" fill="#c2410c" font-size="11" font-weight="700">Chờ xác nhận</text>
+    <line x1="294" y1="462" x2="854" y2="462" stroke="#edf2f7"/>
+
+    <!-- Row 3 -->
+    <text x="308" y="488" fill="#0f172a" font-size="13" font-weight="700">Rà soát sổ sách, văn kiện tăng gia sản xuất</text>
+    <text x="308" y="506" fill="#64748b" font-size="11">NV_202612_639012 • Lê Lan • Hạn 12/12</text>
+    <rect x="582" y="486" width="90" height="8" rx="4" fill="#e2e8f0"/>
+    <rect x="582" y="486" width="90" height="8" rx="4" fill="#15803d"/>
+    <text x="680" y="494" fill="#15803d" font-size="11.5" font-weight="700">100%</text>
+    <rect x="728" y="477" width="108" height="24" rx="12" fill="#dcfce7"/>
+    <text x="782" y="493" text-anchor="middle" fill="#15803d" font-size="11" font-weight="700">Hoàn thành</text>
+    <line x1="294" y1="522" x2="854" y2="522" stroke="#edf2f7"/>
+
+    <!-- Row 4 -->
+    <text x="308" y="548" fill="#0f172a" font-size="13" font-weight="700">Lập kế hoạch huấn luyện &amp; hội thao tháng 12</text>
+    <text x="308" y="566" fill="#b91c1c" font-size="11" font-weight="600">NV_202612_318455 • Phạm Tuấn • Quá hạn 07/12</text>
+    <rect x="582" y="546" width="90" height="8" rx="4" fill="#e2e8f0"/>
+    <rect x="582" y="546" width="36" height="8" rx="4" fill="#f59e0b"/>
+    <text x="680" y="554" fill="#b45309" font-size="11.5" font-weight="700">40%</text>
+    <rect x="728" y="537" width="108" height="24" rx="12" fill="#fee2e2"/>
+    <text x="782" y="553" text-anchor="middle" fill="#b91c1c" font-size="11" font-weight="700">Quá hạn</text>
+    <line x1="294" y1="582" x2="854" y2="582" stroke="#edf2f7"/>
+
+    <!-- Row 5 -->
+    <text x="308" y="608" fill="#0f172a" font-size="13" font-weight="700">Kiểm kê trang bị kỹ thuật định kỳ cuối năm</text>
+    <text x="308" y="626" fill="#64748b" font-size="11">NV_202612_774920 • Ban KT • Định kỳ hằng tháng</text>
+    <rect x="582" y="606" width="90" height="8" rx="4" fill="#e2e8f0"/>
+    <rect x="582" y="606" width="54" height="8" rx="4" fill="#2563eb"/>
+    <text x="680" y="614" fill="#334155" font-size="11.5" font-weight="700">60%</text>
+    <rect x="728" y="597" width="108" height="24" rx="12" fill="#dbeafe"/>
+    <text x="782" y="613" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="700">Đang thực hiện</text>
+
+    <!-- Bottom summary strip -->
+    <rect x="294" y="648" width="560" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="310" y="669" fill="#334155" font-size="11.5">💬 Zalo Bot đã gửi: <tspan fill="#15803d" font-weight="700">128 tin thành công</tspan>  |  📅 Google Calendar: <tspan fill="#194ab7" font-weight="700">48 sự kiện đồng bộ</tspan></text>
+  </g>
+
+  <!-- Right Card: Charts -->
+  <g filter="url(#shadow)">
+    <rect x="892" y="258" width="364" height="440" rx="12" fill="#ffffff" stroke="#dce4ef"/>
+    <text x="912" y="290" fill="#10243b" font-size="15.5" font-weight="800">📊 Biểu đồ Phân tích (Chart.js)</text>
+
+    <!-- Doughnut Chart -->
+    <text x="912" y="318" fill="#475569" font-size="12" font-weight="700">1. Tỷ lệ Hoàn thành Nhiệm vụ</text>
+    <g transform="translate(990, 396)">
+      <circle r="54" fill="none" stroke="#15803d" stroke-width="20" stroke-dasharray="226 339" transform="rotate(-90)"/>
+      <circle r="54" fill="none" stroke="#2563eb" stroke-width="20" stroke-dasharray="64 339" stroke-dashoffset="-226" transform="rotate(-90)"/>
+      <circle r="54" fill="none" stroke="#b91c1c" stroke-width="20" stroke-dasharray="49 339" stroke-dashoffset="-290" transform="rotate(-90)"/>
+      <text x="0" y="5" text-anchor="middle" fill="#10243b" font-size="16" font-weight="800">67%</text>
+    </g>
+    <!-- Legend -->
+    <rect x="1076" y="362" width="12" height="12" rx="3" fill="#15803d"/>
+    <text x="1096" y="372" fill="#334155" font-size="11.5">Hoàn thành (32)</text>
+    <rect x="1076" y="388" width="12" height="12" rx="3" fill="#2563eb"/>
+    <text x="1096" y="398" fill="#334155" font-size="11.5">Đang làm (9)</text>
+    <rect x="1076" y="414" width="12" height="12" rx="3" fill="#b91c1c"/>
+    <text x="1096" y="424" fill="#334155" font-size="11.5">Quá hạn (7)</text>
+
+    <line x1="912" y1="472" x2="1236" y2="472" stroke="#edf2f7"/>
+
+    <!-- Bar Chart -->
+    <text x="912" y="498" fill="#475569" font-size="12" font-weight="700">2. Tiến độ theo Bộ phận / Đơn vị (%)</text>
+    <!-- Grid lines -->
+    <line x1="924" y1="530" x2="1232" y2="530" stroke="#f1f5f9"/>
+    <line x1="924" y1="572" x2="1232" y2="572" stroke="#f1f5f9"/>
+    <line x1="924" y1="614" x2="1232" y2="614" stroke="#f1f5f9"/>
+    <line x1="924" y1="654" x2="1232" y2="654" stroke="#cbd5e1"/>
+
+    <!-- Bars -->
+    <rect x="944" y="544" width="38" height="110" rx="5" fill="#194ab7"/>
+    <text x="963" y="538" text-anchor="middle" fill="#194ab7" font-size="11" font-weight="700">88%</text>
+    <text x="963" y="672" text-anchor="middle" fill="#475569" font-size="11" font-weight="600">BCH</text>
+
+    <rect x="1018" y="558" width="38" height="96" rx="5" fill="#15803d"/>
+    <text x="1037" y="552" text-anchor="middle" fill="#15803d" font-size="11" font-weight="700">78%</text>
+    <text x="1037" y="672" text-anchor="middle" fill="#475569" font-size="11" font-weight="600">TM</text>
+
+    <rect x="1092" y="576" width="38" height="78" rx="5" fill="#2563eb"/>
+    <text x="1111" y="570" text-anchor="middle" fill="#2563eb" font-size="11" font-weight="700">65%</text>
+    <text x="1111" y="672" text-anchor="middle" fill="#475569" font-size="11" font-weight="600">HCKT</text>
+
+    <rect x="1166" y="550" width="38" height="104" rx="5" fill="#d97706"/>
+    <text x="1185" y="544" text-anchor="middle" fill="#d97706" font-size="11" font-weight="700">84%</text>
+    <text x="1185" y="672" text-anchor="middle" fill="#475569" font-size="11" font-weight="600">CT</text>
+  </g>
+</svg>

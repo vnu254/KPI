@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="'Segoe UI', Roboto, Arial, sans-serif">
+  <defs>
+    <filter id="phoneShadow" x="-10%" y="-5%" width="120%" height="115%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0f2942" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fc"/>
+      <stop offset="100%" stop-color="#dfe9f7"/>
+    </linearGradient>
+    <linearGradient id="zaloHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0068ff"/>
+      <stop offset="100%" stop-color="#0a84ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="720" rx="14" fill="url(#bgGrad)"/>
+
+  <!-- Header Banner -->
+  <text x="640" y="44" text-anchor="middle" fill="#10243b" font-size="22" font-weight="800">TRỢ LÝ ĐIỀU HÀNH ZALO BOT (PHẢN HỒI ~2–4 GIÂY)</text>
+  <text x="640" y="68" text-anchor="middle" fill="#475569" font-size="13.5">Tra cứu bằng phím tắt số thứ tự (1, 2, 3...) &amp; Giao nhiều việc cho nhiều người trong 1 tin nhắn</text>
+
+  <!-- ==================== LEFT PHONE: TRA CỨU & CẬP NHẬT ==================== -->
+  <g filter="url(#phoneShadow)" transform="translate(115, 92)">
+    <!-- Phone Frame -->
+    <rect x="0" y="0" width="460" height="596" rx="34" fill="#0f172a"/>
+    <rect x="10" y="10" width="440" height="576" rx="26" fill="#e5edf7"/>
+    <!-- Top Zalo Header -->
+    <path d="M10,36 Q10,10 36,10 L424,10 Q450,10 450,36 L450,74 L10,74 Z" fill="url(#zaloHeader)"/>
+    <circle cx="46" cy="44" r="17" fill="#ffffff"/>
+    <text x="46" y="49" text-anchor="middle" fill="#0068ff" font-size="13" font-weight="800">QL</text>
+    <text x="74" y="40" fill="#ffffff" font-size="14.5" font-weight="700">Trợ lý QLCV &amp; KPI</text>
+    <text x="74" y="58" fill="#dbeafe" font-size="11">● Đang hoạt động • Phản hồi tức thì</text>
+
+    <!-- Label tag -->
+    <rect x="115" y="84" width="230" height="24" rx="12" fill="#ffffff" opacity="0.9"/>
+    <text x="230" y="100" text-anchor="middle" fill="#1e3a8a" font-size="11.5" font-weight="700">① Tra cứu &amp; cập nhật theo STT</text>
+
+    <!-- User Bubble 1 -->
+    <rect x="290" y="120" width="144" height="36" rx="12" fill="#d4ebff" stroke="#b6dcff"/>
+    <text x="306" y="143" fill="#0f172a" font-size="13.5" font-weight="700">VIEC Minh</text>
+    <text x="412" y="149" fill="#64748b" font-size="9.5">22:50</text>
+
+    <!-- Bot Bubble 1 -->
+    <rect x="24" y="168" width="388" height="172" rx="12" fill="#ffffff" stroke="#d5e1f0"/>
+    <text x="38" y="191" fill="#0f2942" font-size="12.5" font-weight="800">📋 NHIỆM VỤ ĐANG MỞ — Nguyễn Minh (2 việc)</text>
+    <text x="38" y="216" fill="#0f172a" font-size="12" font-weight="700">1. 🔵 Tổng hợp báo cáo quân số tuần</text>
+    <text x="50" y="233" fill="#475569" font-size="11">Hạn: 16:00 10/12 | 80% (Đang thực hiện)</text>
+    <text x="38" y="258" fill="#0f172a" font-size="12" font-weight="700">2. 🔴 Kiểm tra bảo đảm bếp ăn &amp; ATTP</text>
+    <text x="50" y="275" fill="#b91c1c" font-size="11" font-weight="600">Hạn: 11:00 08/12 | 50% (Quá hạn)</text>
+    <rect x="36" y="290" width="362" height="36" rx="7" fill="#f1f5f9"/>
+    <text x="46" y="306" fill="#194ab7" font-size="11" font-weight="700">💡 Mẹo: nhắn CHITIET 1, TIENDO 1 100,</text>
+    <text x="46" y="320" fill="#194ab7" font-size="11" font-weight="700">XONG 1 | Kết quả, hoặc NHAC 2</text>
+
+    <!-- User Bubble 2 -->
+    <rect x="190" y="352" width="244" height="38" rx="12" fill="#d4ebff" stroke="#b6dcff"/>
+    <text x="206" y="376" fill="#0f172a" font-size="13" font-weight="700">XONG 1 | Đã nộp báo cáo</text>
+
+    <!-- Bot Bubble 2 -->
+    <rect x="24" y="402" width="372" height="60" rx="12" fill="#ffffff" stroke="#d5e1f0"/>
+    <text x="38" y="425" fill="#15803d" font-size="12.5" font-weight="700">📤 Đã gửi báo cáo RPT_202612_882104</text>
+    <text x="38" y="445" fill="#334155" font-size="11.5">cho NV_202612_482101 (100% — Chờ xác nhận).</text>
+
+    <!-- User Bubble 3 -->
+    <rect x="268" y="474" width="166" height="36" rx="12" fill="#d4ebff" stroke="#b6dcff"/>
+    <text x="284" y="497" fill="#0f172a" font-size="13" font-weight="700">KPI 2026-12 Minh</text>
+
+    <!-- Bot Bubble 3 -->
+    <rect x="24" y="520" width="366" height="50" rx="12" fill="#ffffff" stroke="#d5e1f0"/>
+    <text x="38" y="540" fill="#0f2942" font-size="12" font-weight="700">🏅 KPI Nguyễn Minh (THÁNG 12/2026)</text>
+    <text x="38" y="558" fill="#15803d" font-size="11.5" font-weight="700">A:96% B:95% C:94% D:95% • Tổng: 95đ (Xuất sắc)</text>
+  </g>
+
+  <!-- ==================== RIGHT PHONE: GIAO NHIỀU VIỆC / NHIỀU NGƯỜI ==================== -->
+  <g filter="url(#phoneShadow)" transform="translate(705, 92)">
+    <!-- Phone Frame -->
+    <rect x="0" y="0" width="460" height="596" rx="34" fill="#0f172a"/>
+    <rect x="10" y="10" width="440" height="576" rx="26" fill="#e5edf7"/>
+    <!-- Top Zalo Header -->
+    <path d="M10,36 Q10,10 36,10 L424,10 Q450,10 450,36 L450,74 L10,74 Z" fill="url(#zaloHeader)"/>
+    <circle cx="46" cy="44" r="17" fill="#ffffff"/>
+    <text x="46" y="49" text-anchor="middle" fill="#0068ff" font-size="13" font-weight="800">QL</text>
+    <text x="74" y="40" fill="#ffffff" font-size="14.5" font-weight="700">Trợ lý QLCV &amp; KPI</text>
+    <text x="74" y="58" fill="#dbeafe" font-size="11">● Giao hàng loạt 2 bước an toàn</text>
+
+    <!-- Label tag -->
+    <rect x="92" y="84" width="276" height="24" rx="12" fill="#ffffff" opacity="0.9"/>
+    <text x="230" y="100" text-anchor="middle" fill="#1e3a8a" font-size="11.5" font-weight="700">② Giao nhiều việc cho nhiều người (1 lần)</text>
+
+    <!-- User Batch GIAO Bubble -->
+    <rect x="74" y="120" width="360" height="162" rx="12" fill="#d4ebff" stroke="#b6dcff"/>
+    <text x="90" y="142" fill="#0f2942" font-size="12.5" font-weight="800">GIAO</text>
+    <text x="90" y="161" fill="#194ab7" font-size="12" font-weight="700">@Minh:</text>
+    <text x="90" y="179" fill="#0f172a" font-size="11.5">- Báo cáo quân số tuần | 10/12 16:00</text>
+    <text x="90" y="197" fill="#0f172a" font-size="11.5">- Kiểm tra bếp ăn | 11/12 11:00</text>
+    <text x="90" y="217" fill="#194ab7" font-size="12" font-weight="700">@Hùng:</text>
+    <text x="90" y="235" fill="#0f172a" font-size="11.5">- Rà soát hồ sơ TGSX | 12/12</text>
+    <text x="90" y="255" fill="#194ab7" font-size="11.5" font-weight="700">Minh, Hùng | Nộp báo cáo tháng | 15/12</text>
+    <text x="90" y="272" fill="#475569" font-size="10">(Tự hiểu năm hiện tại &amp; giờ mặc định 17:00)</text>
+
+    <!-- Bot Confirm Summary Bubble -->
+    <rect x="24" y="294" width="394" height="132" rx="12" fill="#ffffff" stroke="#d5e1f0"/>
+    <text x="38" y="316" fill="#0f2942" font-size="12" font-weight="800">📝 XÁC NHẬN GIAO 5 NHIỆM VỤ (2 CÁN BỘ)</text>
+    <text x="38" y="336" fill="#334155" font-size="11">1. Nguyễn Minh: Báo cáo quân số (16:00 10/12)</text>
+    <text x="38" y="353" fill="#334155" font-size="11">2. Nguyễn Minh: Kiểm tra bếp ăn (11:00 11/12)</text>
+    <text x="38" y="370" fill="#334155" font-size="11">3. Trần Hùng: Rà soát hồ sơ TGSX (17:00 12/12)</text>
+    <text x="38" y="387" fill="#334155" font-size="11">4–5. Minh &amp; Hùng: Báo cáo tháng (17:00 15/12)</text>
+    <text x="38" y="411" fill="#194ab7" font-size="11.5" font-weight="700">Nhắn XÁC NHẬN 8F3A12C9 hoặc HỦY 8F3A12C9</text>
+
+    <!-- User Confirm Bubble -->
+    <rect x="224" y="438" width="210" height="36" rx="12" fill="#d4ebff" stroke="#b6dcff"/>
+    <text x="240" y="461" fill="#0f172a" font-size="13" font-weight="700">XÁC NHẬN 8F3A12C9</text>
+
+    <!-- Bot Created Bubble -->
+    <rect x="24" y="486" width="394" height="84" rx="12" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+    <text x="38" y="509" fill="#15803d" font-size="12.5" font-weight="800">✅ ĐÃ GIAO THÀNH CÔNG 5/5 NHIỆM VỤ!</text>
+    <text x="38" y="529" fill="#334155" font-size="11">• Tự tạo mã NV &amp; đồng bộ Google Calendar</text>
+    <text x="38" y="546" fill="#334155" font-size="11">• Tự gửi thông báo Zalo tới Minh &amp; Hùng</text>
+    <text x="38" y="562" fill="#64748b" font-size="10.5">💡 Nhắn GIAO bất cứ lúc nào để xem mẫu cú pháp</text>
+  </g>
+</svg>

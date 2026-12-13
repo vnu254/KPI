@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Chi tiết Công việc & Báo cáo Nhiệm vụ</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261210">
 </head>
 <body class="ui-detail">
   <div class="app-layout">
@@ -50,7 +50,7 @@
               </div>
 
               <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--slate-200);">
-                <strong style="font-size: 13px;">📎 Tài liệu & Minh chứng trên Google Drive:</strong>
+                <strong style="font-size: 13px;">📎 Tài liệu & Minh chứng đính kèm:</strong>
                 <div id="dt-attachments" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
               </div>
             </div>
@@ -81,7 +81,7 @@
                   <textarea id="qr-content" class="form-control" rows="3" required></textarea>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Đính kèm Hình ảnh / Tệp minh chứng (Google Drive)</label>
+                  <label class="form-label">Đính kèm Hình ảnh / Tệp minh chứng (Lưu trực tiếp trên máy chủ)</label>
                   <input type="file" id="qr-files" class="form-control" multiple>
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -362,7 +362,11 @@
           `;
         }
       }
+      if (t.Is_Assignee && !t.Can_Modify && t.Status !== 'COMPLETED' && t.Status !== 'CANCELLED') {
+        btnsHtml += `<button class="btn btn-outline btn-sm" onclick="openExtendModal(true)">⏳ Xin gia hạn</button>`;
+      }
       bar.innerHTML = btnsHtml;
+      loadTaskExtensionRequests(t);
 
       const repBox = document.getElementById('task-reports-list');
       if (reports.length === 0) {
@@ -437,7 +441,7 @@
         : comments.map(c => `
           <div style="background:var(--slate-100);padding:10px 14px;border-radius:8px;margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-              <strong>${App.escapeHtml(c.Sender_Name)} (${App.escapeHtml(c.Sender_Role)})</strong>
+              <strong>${App.escapeHtml(c.Sender_Name)}${c.Sender_Role ? ` (${App.escapeHtml(c.Sender_Role)})` : ''}</strong>
               <span style="color:var(--slate-500);">${App.escapeHtml(c.Created_At)}</span>
             </div>
             <div style="white-space:pre-wrap;">${App.escapeHtml(c.Content)}</div>
@@ -445,9 +449,22 @@
           </div>
         `).join('');
 
+      const ACTION_LABELS = {
+        CREATE: 'Tạo nhiệm vụ',
+        UPDATE: 'Cập nhật nhiệm vụ',
+        ACCEPT: 'Tiếp nhận nhiệm vụ',
+        UPDATE_PROGRESS: 'Cập nhật tiến độ',
+        CHANGE_STATUS: 'Đổi trạng thái',
+        EXTEND: 'Gia hạn thời gian',
+        TRANSFER: 'Chuyển giao nhiệm vụ',
+        CANCEL: 'Hủy nhiệm vụ',
+        COMMENT: 'Trao đổi / Bình luận',
+        REPORT: 'Gửi báo cáo',
+        REVIEW: 'Xét duyệt báo cáo'
+      };
       document.getElementById('logs-list').innerHTML = logs.map(l => `
         <div style="padding: 8px 0; border-bottom: 1px dashed var(--slate-200); font-size: 12px;">
-          <div style="color:var(--navy-800);font-weight:700;">${App.escapeHtml(l.Actor_Name)} - <span style="color:var(--blue-600);">${App.escapeHtml(l.Action_Type)}</span></div>
+          <div style="color:var(--navy-800);font-weight:700;">${App.escapeHtml(l.Actor_Name)} - <span style="color:var(--blue-600);">${App.escapeHtml(ACTION_LABELS[l.Action_Type] || l.Action_Type)}</span></div>
           <div style="margin: 2px 0;">${App.escapeHtml(l.Description)}</div>
           <div style="color:var(--slate-500);font-size:11px;">${App.escapeHtml(l.Created_At)}</div>
         </div>
@@ -523,9 +540,68 @@
       }
     };
 
-    window.openExtendModal = function() {
+    let extendRequestMode = false;
+
+    async function loadTaskExtensionRequests(t) {
+      let host = document.getElementById('task-ext-requests-box');
+      const repBox = document.getElementById('task-reports-list');
+      if (!host && repBox && repBox.parentNode) {
+        host = document.createElement('div');
+        host.id = 'task-ext-requests-box';
+        host.style.marginBottom = '12px';
+        repBox.parentNode.insertBefore(host, repBox);
+      }
+      if (!host) return;
+      try {
+        const res = await ApiClient.call('extendReq.list', { status: 'PENDING' });
+        const list = (res.success && res.data && Array.isArray(res.data.requests) ? res.data.requests : [])
+          .filter(r => String(r.taskId) === String(currentTaskId));
+        if (!list.length) { host.innerHTML = ''; return; }
+        const canApprove = Boolean(t.Can_Modify || t.Can_Review);
+        host.innerHTML = list.map(rq => `
+          <div style="border:1.5px solid #fdba74;background:#fff7ed;border-radius:8px;padding:12px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong style="color:#9a3412;">⏳ Yêu cầu xin gia hạn [${App.escapeHtml(rq.code)}]</strong>
+                <div style="font-size:13px;margin-top:3px;">
+                  Người đề nghị: <strong>${App.escapeHtml(rq.requesterName)}</strong> • Đề nghị dời hạn sang: <strong>${App.escapeHtml(rq.newDueDate)} ${App.escapeHtml(rq.newDueTime || '17:00')}</strong>
+                </div>
+                <div style="font-size:12.5px;color:#7c2d12;margin-top:2px;">Lý do: ${App.escapeHtml(rq.reason)}</div>
+              </div>
+              ${canApprove ? `
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="handleResolveExtendReq('${App.escapeHtml(rq.code)}', true)">✅ Duyệt gia hạn</button>
+                  <button class="btn btn-danger btn-sm" onclick="handleResolveExtendReq('${App.escapeHtml(rq.code)}', false)">❌ Từ chối</button>
+                </div>
+              ` : '<span class="status-badge" style="background:#ffedd5;color:#c2410c;">Đang chờ Chỉ huy duyệt</span>'}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        host.innerHTML = '';
+      }
+    }
+
+    window.handleResolveExtendReq = async function(code, approve) {
+      let note = '';
+      if (!approve) {
+        note = await App.promptModal('Nhập lý do từ chối gia hạn (tùy chọn):', '', { title: 'Từ chối gia hạn', confirmText: 'Từ chối' });
+        if (note === null) return;
+      }
+      const res = await ApiClient.call('extendReq.resolve', { code, approve, note });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) loadTaskDetail();
+    };
+
+    window.openExtendModal = function(isRequest = false) {
+      extendRequestMode = Boolean(isRequest);
+      const modalTitle = document.querySelector('#modal-extend .card-title');
+      const submitBtn = document.querySelector('#form-extend button[type="submit"]');
+      if (modalTitle) modalTitle.textContent = extendRequestMode ? '⏳ Gửi Đề nghị Xin gia hạn (Báo Zalo Chỉ huy)' : '⏳ Gia hạn Thời hạn Hoàn thành';
+      if (submitBtn) submitBtn.textContent = extendRequestMode ? 'Gửi đề nghị Xin gia hạn' : 'Xác nhận Gia hạn';
       document.getElementById('ext-date').value = taskDetailObj.Due_Date;
       document.getElementById('ext-time').value = taskDetailObj.Due_Time || '17:00';
+      document.getElementById('ext-reason').value = '';
       document.getElementById('modal-extend').classList.add('open');
     };
 
@@ -541,9 +617,14 @@
         cachedTransferUsers = (res.success && res.data && res.data.users) ? res.data.users : [];
       }
 
-      const candidates = cachedTransferUsers.filter(u =>
-        String(u.User_ID) !== String(taskDetailObj.Primary_Assignee_ID) && u.Status !== 'LOCKED'
-      );
+      const candidates = cachedTransferUsers.filter(u => {
+        if (String(u.User_ID) === String(taskDetailObj.Primary_Assignee_ID) || u.Status === 'LOCKED') return false;
+        if (currentUserObj && currentUserObj.Role === 'MANAGER') {
+          const isSelf = String(u.User_ID) === String(currentUserObj.User_ID);
+          if (!isSelf && String(u.Role || '').toUpperCase() !== 'USER') return false;
+        }
+        return true;
+      });
       sel.innerHTML = candidates.length
         ? '<option value="">-- Chọn cán bộ nhận bàn giao --</option>' +
           candidates.map(u => `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.Position || u.Role)})</option>`).join('')
@@ -676,7 +757,8 @@
 
       document.getElementById('form-extend').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const res = await ApiClient.call('tasks.extend', {
+        const actionName = extendRequestMode ? 'extendReq.create' : 'tasks.extend';
+        const res = await ApiClient.call(actionName, {
           taskId: currentTaskId,
           newDueDate: document.getElementById('ext-date').value,
           newDueTime: document.getElementById('ext-time').value,

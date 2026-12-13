@@ -10,7 +10,22 @@
   <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Công việc & Nhiệm vụ Định kỳ</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261210">
+  <style>
+    .kanban-board { display:grid; grid-template-columns:repeat(4, minmax(230px, 1fr)); gap:12px; margin-top:12px; overflow-x:auto; padding-bottom:6px; }
+    .kanban-col { background:#f1f5f9; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px; min-height:280px; display:flex; flex-direction:column; gap:8px; transition:background .15s, border-color .15s; }
+    .kanban-col.drag-over { background:#dbeafe; border-color:#2563eb; }
+    .kanban-col-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:2px solid #cbd5e1; font-weight:800; font-size:13px; color:#0f2942; }
+    .kanban-card { background:#fff; border:1px solid #cbd5e1; border-left:4px solid #2563eb; border-radius:8px; padding:10px; cursor:grab; box-shadow:0 1px 2px rgba(15,23,42,.06); transition:transform .12s, box-shadow .12s; }
+    .kanban-card:hover { transform:translateY(-1px); box-shadow:0 4px 10px rgba(15,23,42,.1); }
+    .kanban-card.dragging { opacity:.5; }
+    .kanban-card.prio-URGENT { border-left-color:#dc2626; }
+    .kanban-card.prio-HIGH { border-left-color:#ea580c; }
+    .kanban-card.prio-MEDIUM { border-left-color:#2563eb; }
+    .kanban-card.prio-LOW { border-left-color:#64748b; }
+    @media (max-width: 960px) { .kanban-board { grid-template-columns:repeat(2, minmax(220px, 1fr)); } }
+    @media (max-width: 600px) { .kanban-board { grid-template-columns:1fr; } }
+  </style>
 </head>
 <body class="ui-tasks">
   <div class="app-layout">
@@ -32,7 +47,15 @@
           <div class="card ui-task-toolbar">
             <div class="card-header">
               <div class="card-title" id="list-card-title">Danh sách công việc</div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <div style="display:inline-flex;border:1.5px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-view-list" style="border:none;border-radius:0;" onclick="setTaskViewMode('list')">📋 Danh sách</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-view-kanban" style="border:none;border-radius:0;" onclick="setTaskViewMode('kanban')">🗂️ Kanban</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-open-templates" onclick="openTemplatesModal()" style="border-color:#0f766e;color:#0f766e;">📦 Gói việc mẫu</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-open-extend-reqs" onclick="openExtendRequestsModal()" style="display:none;border-color:#d97706;color:#b45309;">
+                  ⏳ Xin gia hạn <span id="badge-extend-pending" style="background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:2px;">0</span>
+                </button>
                 <a href="./task-create.html" class="btn btn-primary">+ Tạo công việc</a>
                 <details class="ui-task-more"><summary>Thao tác khác</summary><div class="ui-task-more-actions">
                 <a href="./task-create.html?mode=recurring" class="btn btn-outline">🔁 + Tạo Chuỗi Định kỳ</a>
@@ -59,6 +82,16 @@
                 <button type="button" class="ui-chip" data-status="IN_PROGRESS">Đang làm</button>
                 <button type="button" class="ui-chip" data-status="PENDING">Chưa nhận</button>
                 <button type="button" class="ui-chip" data-status="COMPLETED">Hoàn thành</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+                <label for="flt-sort" style="font-size:12.5px;font-weight:600;color:var(--slate-600);white-space:nowrap;">Sắp xếp:</label>
+                <select id="flt-sort" class="form-control" style="width:auto;min-width:175px;padding:6px 10px;font-size:13px;" onchange="renderTasksTableAndCards()">
+                  <option value="NEWEST" selected>🕒 Mới tạo nhất lên đầu</option>
+                  <option value="ASSIGNEE_ASC">👤 Theo người thực hiện</option>
+                  <option value="STATUS_OPEN">🔥 Chưa xong lên trước</option>
+                  <option value="DUE_ASC">📅 Hạn gần nhất / Quá hạn</option>
+                  <option value="PRIORITY_DESC">⚡ Ưu tiên cao trước</option>
+                </select>
               </div>
             </div>
 
@@ -162,6 +195,12 @@
 
             <!-- Giao diện Thẻ gọn (Card View) tự động kích hoạt khi cầm Điện thoại dọc -->
             <div id="mobile-tasks-cards" class="mobile-task-cards"></div>
+
+            <!-- Giao diện Bảng Kanban 4 cột Kéo-thả -->
+            <div id="kanban-board-view" style="display:none;">
+              <div style="font-size:12.5px;color:var(--slate-500);margin-bottom:6px;">💡 Kéo thả thẻ công việc sang cột mới (hoặc chọn trạng thái ở góc thẻ trên điện thoại) để cập nhật trạng thái ngay lập tức.</div>
+              <div class="kanban-board" id="kanban-columns"></div>
+            </div>
           </div>
 
           <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
@@ -338,6 +377,76 @@
     </div>
   </div>
 
+  <!-- MODAL GÓI CÔNG VIỆC MẪU (CHECKLIST SỰ KIỆN) -->
+  <div class="modal-backdrop" id="modal-task-templates">
+    <div class="modal-box" style="max-width:740px;">
+      <div class="card-header">
+        <div class="card-title">📦 Gói Công việc Mẫu (Checklist theo Sự kiện)</div>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-task-templates').classList.remove('open')">✕</button>
+      </div>
+      <div id="tpl-list-view">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <small style="color:var(--slate-600);">Chọn 1 gói mẫu &amp; nhập ngày diễn ra sự kiện (Ngày D) để tự động sinh toàn bộ danh sách việc theo mốc <code>D-5</code>, <code>D-1</code>, <code>D+1</code>.</small>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-show-create-tpl" onclick="toggleCreateTemplateForm(true)">+ Tạo Gói mẫu mới</button>
+        </div>
+
+        <div id="tpl-create-box" style="display:none;padding:12px;background:var(--slate-100);border:1px solid var(--slate-300);border-radius:8px;margin-bottom:14px;">
+          <div style="font-weight:700;margin-bottom:8px;">✨ Tạo Gói Công việc Mẫu tùy chỉnh</div>
+          <form id="form-create-tpl">
+            <div class="form-grid">
+              <div class="form-group" style="margin-bottom:8px;">
+                <label class="form-label">Tên gói mẫu *</label>
+                <input type="text" id="nt-name" class="form-control" placeholder="VD: Tổ chức Diễn tập phòng cháy" required>
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label class="form-label">Mô tả ngắn</label>
+                <input type="text" id="nt-desc" class="form-control" placeholder="Mô tả mục đích gói việc...">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label">Danh sách công việc (mỗi dòng: <code>Tên việc | Số ngày lệch so với ngày D | Giờ hạn | Ưu tiên</code>) *</label>
+              <textarea id="nt-items" class="form-control" rows="4" placeholder="Xây dựng kế hoạch & phân công | -5 | 17:00 | HIGH&#10;Kiểm tra vật chất bảo đảm | -1 | 16:00 | HIGH&#10;Tổng hợp báo cáo rút kinh nghiệm | 1 | 16:30 | MEDIUM" required></textarea>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleCreateTemplateForm(false)">Hủy</button>
+              <button type="submit" class="btn btn-primary btn-sm">💾 Lưu Gói mẫu</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="tpl-apply-box" style="padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;margin-bottom:14px;">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Ngày diễn ra sự kiện (Ngày D) *</label>
+              <input type="date" id="tpl-event-date" class="form-control">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Tiền tố đặt trước tên việc</label>
+              <input type="text" id="tpl-prefix" class="form-control" placeholder="VD: [Hội nghị T12]">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Người thực hiện mặc định</label>
+              <select id="tpl-assignee" class="form-control"><option value="">Giao cho chính tôi</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div id="tpl-cards-container" style="max-height:340px;overflow:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DUYỆT XIN GIA HẠN (2 CHIỀU ZALO BOT / WEB) -->
+  <div class="modal-backdrop" id="modal-extend-requests">
+    <div class="modal-box" style="max-width:700px;">
+      <div class="card-header">
+        <div class="card-title">⏳ Yêu cầu Xin gia hạn Nhiệm vụ</div>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-extend-requests').classList.remove('open')">✕</button>
+      </div>
+      <div id="extend-reqs-container" style="max-height:420px;overflow:auto;"></div>
+    </div>
+  </div>
+
   <script src="../assets/js/api.js?v=20261209"></script>
   <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js?v=20261207"></script>
@@ -348,6 +457,267 @@
     let taskRequestVersion = 0;
     let currentSeriesList = [];
     let directiveRefMap = {};
+    let currentViewMode = 'list';
+    let cachedTemplates = [];
+    let cachedUsersForTpl = [];
+
+    window.setTaskViewMode = function(mode) {
+      currentViewMode = mode === 'kanban' ? 'kanban' : 'list';
+      document.getElementById('btn-view-list').className = currentViewMode === 'list' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('btn-view-kanban').className = currentViewMode === 'kanban' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      const tbl = document.querySelector('.desktop-tasks-table-wrap');
+      const mob = document.getElementById('mobile-tasks-cards');
+      const kb = document.getElementById('kanban-board-view');
+      if (currentViewMode === 'kanban') {
+        if (tbl) tbl.style.display = 'none';
+        if (mob) mob.style.display = 'none';
+        if (kb) kb.style.display = 'block';
+        renderKanbanBoard();
+      } else {
+        if (tbl) tbl.style.display = '';
+        if (mob) mob.style.display = '';
+        if (kb) kb.style.display = 'none';
+      }
+    };
+
+    function mapStatusToKanbanCol(status) {
+      if (status === 'PENDING') return 'PENDING';
+      if (status === 'WAITING_CONFIRM' || status === 'REPORTED') return 'WAITING_CONFIRM';
+      if (status === 'COMPLETED') return 'COMPLETED';
+      return 'IN_PROGRESS';
+    }
+
+    function renderKanbanBoard() {
+      const container = document.getElementById('kanban-columns');
+      if (!container) return;
+      const cols = [
+        { key: 'PENDING', title: '📌 Chưa nhận', color: '#64748b' },
+        { key: 'IN_PROGRESS', title: '⚡ Đang thực hiện', color: '#2563eb' },
+        { key: 'WAITING_CONFIRM', title: '📝 Chờ duyệt / Báo cáo', color: '#ea580c' },
+        { key: 'COMPLETED', title: '✅ Hoàn thành', color: '#15803d' }
+      ];
+      const buckets = { PENDING: [], IN_PROGRESS: [], WAITING_CONFIRM: [], COMPLETED: [] };
+      currentTasks.filter(t => t.Status !== 'CANCELLED').forEach(t => {
+        const k = mapStatusToKanbanCol(t.Status);
+        buckets[k].push(t);
+      });
+
+      container.innerHTML = cols.map(c => {
+        const list = buckets[c.key] || [];
+        const cardsHtml = list.length === 0
+          ? '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:24px 8px;border:1px dashed #cbd5e1;border-radius:8px;">Kéo thẻ công việc vào đây</div>'
+          : list.map(t => `
+              <div class="kanban-card prio-${App.escapeHtml(t.Priority || 'MEDIUM')}" draggable="true" data-task-id="${App.escapeHtml(t.Task_ID)}"
+                   ondragstart="onKanbanDragStart(event, '${App.escapeHtml(t.Task_ID)}')" ondragend="onKanbanDragEnd(event)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">
+                  <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" style="font-size:11.5px;font-weight:800;color:var(--blue-600);text-decoration:none;">${App.escapeHtml(t.Task_ID)}</a>
+                  ${t.Status === 'OVERDUE' ? '<span style="background:#fee2e2;color:#b91c1c;font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;">QUÁ HẠN</span>' : ''}
+                </div>
+                <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" style="font-weight:700;font-size:13px;color:#0f172a;text-decoration:none;display:block;margin-bottom:6px;line-height:1.35;">${App.escapeHtml(t.Title)}</a>
+                <div style="font-size:11.5px;color:#475569;margin-bottom:6px;">
+                  👤 <strong>${App.escapeHtml(t.Primary_Assignee_Name)}</strong><br>
+                  ⏰ ${TaskUI.formatVnDate(t.Due_Date, t.Due_Time)} • <strong>${t.Progress || 0}%</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <select class="form-control" style="padding:2px 6px;font-size:11px;min-height:26px;width:auto;" onchange="quickMoveKanban('${App.escapeHtml(t.Task_ID)}', this.value)" title="Chuyển cột nhanh">
+                    <option value="PENDING" ${c.key === 'PENDING' ? 'selected' : ''}>Chưa nhận</option>
+                    <option value="IN_PROGRESS" ${c.key === 'IN_PROGRESS' ? 'selected' : ''}>Đang làm</option>
+                    <option value="WAITING_CONFIRM" ${c.key === 'WAITING_CONFIRM' ? 'selected' : ''}>Chờ duyệt</option>
+                    <option value="COMPLETED" ${c.key === 'COMPLETED' ? 'selected' : ''}>Hoàn thành</option>
+                  </select>
+                  <a href="./task-detail.html?id=${encodeURIComponent(t.Task_ID)}" class="btn btn-outline btn-sm" style="padding:2px 7px;min-height:26px;font-size:11px;">Mở</a>
+                </div>
+              </div>
+            `).join('');
+
+        return `
+          <div class="kanban-col" data-col-status="${c.key}"
+               ondragover="event.preventDefault(); this.classList.add('drag-over');"
+               ondragleave="this.classList.remove('drag-over');"
+               ondrop="onKanbanDrop(event, '${c.key}', this)">
+            <div class="kanban-col-head" style="border-bottom-color:${c.color};">
+              <span>${c.title}</span>
+              <span style="background:${c.color};color:#fff;font-size:11px;padding:1px 7px;border-radius:10px;">${list.length}</span>
+            </div>
+            ${cardsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window._draggedTaskId = null;
+    window.onKanbanDragStart = function(e, taskId) {
+      window._draggedTaskId = taskId;
+      if (e.dataTransfer) e.dataTransfer.setData('text/plain', taskId);
+      if (e.currentTarget) e.currentTarget.classList.add('dragging');
+    };
+    window.onKanbanDragEnd = function(e) {
+      if (e.currentTarget) e.currentTarget.classList.remove('dragging');
+      document.querySelectorAll('.kanban-col.drag-over').forEach(el => el.classList.remove('drag-over'));
+    };
+    window.onKanbanDrop = function(e, targetStatus, colEl) {
+      e.preventDefault();
+      if (colEl) colEl.classList.remove('drag-over');
+      const taskId = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || window._draggedTaskId;
+      if (!taskId) return;
+      quickMoveKanban(taskId, targetStatus);
+    };
+    window.quickMoveKanban = async function(taskId, newStatus) {
+      const t = currentTasks.find(x => x.Task_ID === taskId);
+      if (t && mapStatusToKanbanCol(t.Status) === newStatus) return;
+      const res = await ApiClient.call('tasks.quickChangeStatus', { taskId, status: newStatus });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      fetchAndRenderTasks();
+    };
+
+    // --- GÓI CÔNG VIỆC MẪU (TEMPLATES) ---
+    window.toggleCreateTemplateForm = function(show) {
+      const box = document.getElementById('tpl-create-box');
+      if (box) box.style.display = show ? 'block' : 'none';
+    };
+
+    window.openTemplatesModal = async function() {
+      const modal = document.getElementById('modal-task-templates');
+      if (!modal) return;
+      modal.classList.add('open');
+      const dtInput = document.getElementById('tpl-event-date');
+      if (dtInput && !dtInput.value) {
+        const d = new Date(Date.now() + 7 * 86400000);
+        dtInput.value = d.toISOString().slice(0, 10);
+      }
+      const sel = document.getElementById('tpl-assignee');
+      if (sel && cachedUsersForTpl.length) {
+        const curRole = App.currentUser ? App.currentUser.Role : 'USER';
+        const curUid = App.currentUser ? String(App.currentUser.User_ID) : '';
+        const assignableTplUsers = cachedUsersForTpl.filter(u => {
+          if (curRole === 'SUPER_ADMIN') return true;
+          if (curRole === 'MANAGER') return String(u.User_ID) === curUid || String(u.Role || '').toUpperCase() === 'USER';
+          return String(u.User_ID) === curUid;
+        });
+        sel.innerHTML = '<option value="">Giao cho chính tôi</option>' +
+          assignableTplUsers.map(u => `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.User_ID)})</option>`).join('');
+      }
+      const isCmd = App.currentUser && ['SUPER_ADMIN', 'MANAGER'].includes(App.currentUser.Role);
+      const createBtn = document.getElementById('btn-show-create-tpl');
+      if (createBtn) createBtn.style.display = isCmd ? 'inline-flex' : 'none';
+      await loadTemplatesList();
+    };
+
+    async function loadTemplatesList() {
+      const box = document.getElementById('tpl-cards-container');
+      if (!box) return;
+      box.innerHTML = '<div style="padding:14px;text-align:center;color:var(--slate-500);">Đang tải danh sách gói việc mẫu...</div>';
+      const res = await ApiClient.call('templates.list', {});
+      if (!res.success) { box.innerHTML = `<div style="color:var(--danger);">${App.escapeHtml(res.message)}</div>`; return; }
+      cachedTemplates = res.data.templates || [];
+      const isCmd = App.currentUser && ['SUPER_ADMIN', 'MANAGER'].includes(App.currentUser.Role);
+      box.innerHTML = cachedTemplates.map(tpl => `
+        <div style="border:1px solid var(--slate-200);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div>
+              <strong style="color:var(--navy-800);font-size:14.5px;">📦 ${App.escapeHtml(tpl.name)}</strong>
+              ${tpl.isDefault ? '<span class="status-badge status-ACTIVE" style="font-size:10.5px;margin-left:6px;">Mặc định</span>' : ''}
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="applyTaskTemplate('${App.escapeHtml(tpl.id)}')">⚡ Áp dụng tạo ${(tpl.items || []).length} việc</button>
+              ${isCmd && !tpl.isDefault ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteTaskTemplate('${App.escapeHtml(tpl.id)}')">Xóa</button>` : ''}
+            </div>
+          </div>
+          ${tpl.description ? `<div style="font-size:12px;color:var(--slate-500);margin-bottom:6px;">${App.escapeHtml(tpl.description)}</div>` : ''}
+          <div style="font-size:12px;color:var(--slate-700);background:var(--slate-50);padding:8px 10px;border-radius:6px;">
+            ${(tpl.items || []).map((it, i) => `<div>${i + 1}. <strong>${App.escapeHtml(it.title)}</strong> <span style="color:var(--blue-600);">(Ngày D${it.offsetDays >= 0 ? '+' + it.offsetDays : it.offsetDays} • ${App.escapeHtml(it.dueTime || '17:00')})</span></div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.applyTaskTemplate = async function(templateId) {
+      const eventDate = document.getElementById('tpl-event-date').value;
+      if (!eventDate) { App.toast('Vui lòng chọn Ngày diễn ra sự kiện (Ngày D).', 'error'); return; }
+      const res = await ApiClient.call('templates.apply', {
+        templateId,
+        eventDate,
+        prefixTitle: document.getElementById('tpl-prefix').value.trim(),
+        assigneeId: document.getElementById('tpl-assignee').value
+      });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) {
+        document.getElementById('modal-task-templates').classList.remove('open');
+        fetchAndRenderTasks();
+      }
+    };
+
+    window.deleteTaskTemplate = async function(templateId) {
+      const res = await ApiClient.call('templates.delete', { id: templateId });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) loadTemplatesList();
+    };
+
+    // --- DUYỆT YÊU CẦU XIN GIA HẠN ---
+    async function loadPendingExtendCountSafe() {
+      try {
+        const res = await ApiClient.call('extendReq.list', { status: 'PENDING' });
+        if (!res.success) return;
+        const list = res.data.requests || [];
+        const btn = document.getElementById('btn-open-extend-reqs');
+        const badge = document.getElementById('badge-extend-pending');
+        if (btn && list.length > 0) {
+          btn.style.display = 'inline-flex';
+          if (badge) badge.textContent = list.length;
+        } else if (btn) {
+          btn.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+
+    window.openExtendRequestsModal = async function() {
+      const modal = document.getElementById('modal-extend-requests');
+      const box = document.getElementById('extend-reqs-container');
+      if (!modal || !box) return;
+      modal.classList.add('open');
+      box.innerHTML = '<div style="padding:14px;text-align:center;color:var(--slate-500);">Đang tải danh sách xin gia hạn...</div>';
+      const res = await ApiClient.call('extendReq.list', { status: 'ALL' });
+      if (!res.success) { box.innerHTML = `<div style="color:var(--danger);">${App.escapeHtml(res.message)}</div>`; return; }
+      const list = res.data.requests || [];
+      const isCmd = App.currentUser && ['SUPER_ADMIN', 'MANAGER'].includes(App.currentUser.Role);
+      if (!list.length) {
+        box.innerHTML = '<div style="padding:18px;text-align:center;color:var(--slate-500);">Chưa có yêu cầu xin gia hạn nào.</div>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 20).map(r => `
+        <div style="border:1px solid var(--slate-200);border-radius:10px;padding:12px 14px;margin-bottom:8px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>⏳ [${App.escapeHtml(r.code)}] ${App.escapeHtml(r.taskId)} — ${App.escapeHtml(r.taskTitle)}</strong>
+            <span class="status-badge ${r.status === 'APPROVED' ? 'status-ACTIVE' : (r.status === 'REJECTED' ? 'status-LOCKED' : '')}">${r.status === 'PENDING' ? '🟡 Chờ duyệt' : (r.status === 'APPROVED' ? '✅ Đã duyệt' : '❌ Từ chối')}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--slate-700);margin:6px 0;">
+            👤 Người xin: <strong>${App.escapeHtml(r.requesterName)}</strong> • Hạn cũ: ${App.escapeHtml(r.oldDueDate)} → Hạn mới đề xuất: <strong style="color:var(--blue-600);">${App.escapeHtml(r.newDueDate || r.requestedDueDate || '')} ${App.escapeHtml(r.newDueTime || r.requestedDueTime || '')}</strong><br>
+            📝 Lý do: ${App.escapeHtml(r.reason)}
+          </div>
+          ${r.status === 'PENDING' && (isCmd || (r.approverId || r.assignerId) === App.currentUser.User_ID) ? `
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="resolveExtendReqUI('${App.escapeHtml(r.code)}', true)">✅ Duyệt gia hạn</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="resolveExtendReqUI('${App.escapeHtml(r.code)}', false)">❌ Từ chối</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    };
+
+    window.resolveExtendReqUI = async function(code, approve) {
+      let note = '';
+      if (!approve) {
+        note = await App.promptModal('Nhập lý do từ chối gia hạn:', 'Cần hoàn thành đúng hạn đã giao.', { title: 'Từ chối xin gia hạn', confirmText: 'Từ chối' });
+        if (note === null) return;
+      }
+      const res = await ApiClient.call('extendReq.resolve', { code, approve, note });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) {
+        openExtendRequestsModal();
+        loadPendingExtendCountSafe();
+        fetchAndRenderTasks();
+      }
+    };
 
     function switchMainTab(tabName) {
       const isRec = (tabName === 'recurring');
@@ -368,6 +738,7 @@
 
       const groups = res.data.groups || [];
       const users = res.data.users || [];
+      cachedUsersForTpl = users.filter(u => u.Status === 'ACTIVE');
 
       document.getElementById('flt-group').innerHTML = '<option value="ALL">Tất cả đơn vị</option>' +
         groups.map(g => `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Code)} - ${App.escapeHtml(g.Group_Name)}</option>`).join('');
@@ -428,11 +799,64 @@
       return Object.assign(merged, directiveRefMap);
     }
 
+    function getTaskNumId(taskId) {
+      const m = String(taskId || '').match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : 0;
+    }
+
+    function getSortedTasks(list) {
+      const arr = Array.isArray(list) ? list.slice() : [];
+      const mode = document.getElementById('flt-sort')?.value || 'NEWEST';
+      const cmpNewest = (a, b) => {
+        const ca = String(a.Created_At || '');
+        const cb = String(b.Created_At || '');
+        if (cb !== ca) return cb.localeCompare(ca);
+        return getTaskNumId(b.Task_ID) - getTaskNumId(a.Task_ID);
+      };
+      if (mode === 'ASSIGNEE_ASC') {
+        arr.sort((a, b) => {
+          const na = String(a.Primary_Assignee_Name || '').trim();
+          const nb = String(b.Primary_Assignee_Name || '').trim();
+          const c = na.localeCompare(nb, 'vi', { sensitivity: 'base' });
+          return c !== 0 ? c : cmpNewest(a, b);
+        });
+      } else if (mode === 'STATUS_OPEN') {
+        const rank = { OVERDUE: 0, WAITING_CONFIRM: 1, REPORTED: 2, IN_PROGRESS: 3, ACCEPTED: 4, WAITING_REPORT: 5, PENDING: 6, PAUSED: 7, COMPLETED: 8, CANCELLED: 9 };
+        arr.sort((a, b) => {
+          const ra = rank[a.Status] !== undefined ? rank[a.Status] : 5;
+          const rb = rank[b.Status] !== undefined ? rank[b.Status] : 5;
+          return ra !== rb ? ra - rb : cmpNewest(a, b);
+        });
+      } else if (mode === 'DUE_ASC') {
+        arr.sort((a, b) => {
+          const ao = a.Status === 'OVERDUE' ? 0 : 1;
+          const bo = b.Status === 'OVERDUE' ? 0 : 1;
+          if (ao !== bo) return ao - bo;
+          const da = `${a.Due_Date || '9999-12-31'} ${a.Due_Time || '23:59'}`;
+          const db = `${b.Due_Date || '9999-12-31'} ${b.Due_Time || '23:59'}`;
+          const c = da.localeCompare(db);
+          return c !== 0 ? c : cmpNewest(a, b);
+        });
+      } else if (mode === 'PRIORITY_DESC') {
+        const pr = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+        arr.sort((a, b) => {
+          const pa = pr[a.Priority] !== undefined ? pr[a.Priority] : 2;
+          const pb = pr[b.Priority] !== undefined ? pr[b.Priority] : 2;
+          return pa !== pb ? pa - pb : cmpNewest(a, b);
+        });
+      } else {
+        // Mặc định: NEWEST (Mới tạo nhất lên đầu)
+        arr.sort(cmpNewest);
+      }
+      return arr;
+    }
+
     function renderTasksTableAndCards() {
       const tbody = document.getElementById('tbody-tasks');
       const mobileCards = document.getElementById('mobile-tasks-cards');
+      const sortedTasks = getSortedTasks(currentTasks);
 
-      if (currentTasks.length === 0) {
+      if (sortedTasks.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</td></tr>';
         mobileCards.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;">Không có công việc nào khớp với điều kiện lọc.</div>';
         return;
@@ -442,7 +866,7 @@
       const canUseAdvisor = (typeof DirectiveAdvisor !== 'undefined');
 
       // 1. Render Bảng 8 cột (gộp Mã NV + Phân loại + Huy hiệu tiến độ cấp dưới [REF:...])
-      tbody.innerHTML = currentTasks.map(t => {
+      tbody.innerHTML = sortedTasks.map(t => {
         const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER" title="Mã chuỗi: ${App.escapeHtml(t.Recurring_ID)}">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
         const refBadge = (canUseAdvisor && t.Notes) ? DirectiveAdvisor.renderRefProgressBadge(t.Notes, refMap) : '';
         const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
@@ -484,7 +908,7 @@
       }).join('');
 
       // 2. Render Thẻ gọn (Card View) cho điện thoại cầm dọc
-      mobileCards.innerHTML = currentTasks.map(t => {
+      mobileCards.innerHTML = sortedTasks.map(t => {
         const recBadge = t.Recurring_ID ? `<span class="role-badge role-MANAGER">🔁 ${App.escapeHtml(t.Recurring_ID)}</span>` : '';
         const refBadge = (canUseAdvisor && t.Notes) ? DirectiveAdvisor.renderRefProgressBadge(t.Notes, refMap) : '';
         const canHardDelete = t.Can_Modify && (t.Status === 'CANCELLED' || viewingTrash);
@@ -584,6 +1008,7 @@
       }
 
       renderTasksTableAndCards();
+      if (currentViewMode === 'kanban') renderKanbanBoard();
     }
 
     async function fetchAndRenderRecurring() {
@@ -613,7 +1038,7 @@
             <td><small>${App.escapeHtml(ruleLabels[r.Holiday_Rule] || r.Holiday_Rule)}</small></td>
             <td><strong>${r.Generated_Count}</strong>${r.Max_Occurrences > 0 ? '/' + r.Max_Occurrences : ''} lần</td>
             <td><strong style="color:var(--blue-600);">${TaskUI.formatVnDate(r.Next_Run_Date)}</strong></td>
-            <td><span class="status-badge status-${r.Status === 'ACTIVE' ? 'ACTIVE' : 'LOCKED'}">${App.escapeHtml(r.Status)}</span></td>
+            <td><span class="status-badge status-${r.Status === 'ACTIVE' ? 'ACTIVE' : 'LOCKED'}">${r.Status === 'ACTIVE' ? 'Đang chạy' : (r.Status === 'PAUSED' ? 'Tạm dừng' : 'Đã kết thúc')}</span></td>
             <td style="white-space:nowrap;">
               <button class="btn btn-outline btn-sm" onclick="filterTasksBySeries('${App.escapeHtml(r.Recurring_ID)}')">Xem các lần lặp</button>
               ${r.Can_Modify ? `
@@ -622,7 +1047,7 @@
                   ? `<button class="btn btn-outline btn-sm" onclick="changeSeriesSt('${App.escapeHtml(r.Recurring_ID)}', 'PAUSED')">Tạm dừng</button>`
                   : `<button class="btn btn-primary btn-sm" onclick="changeSeriesSt('${App.escapeHtml(r.Recurring_ID)}', 'ACTIVE')">Kích hoạt</button>`
                 }
-                <button class="btn btn-danger btn-sm" onclick="changeSeriesSt('${App.escapeHtml(r.Recurring_ID)}', 'CANCELLED')">Kết thúc</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteSeriesRow('${App.escapeHtml(r.Recurring_ID)}')">🗑️ Xóa chuỗi</button>
               ` : ''}
             </td>
           </tr>
@@ -665,6 +1090,19 @@
 
     window.changeSeriesSt = async function(recId, newStatus) {
       const res = await ApiClient.call('recurring.changeStatus', { recurringId: recId, status: newStatus });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) fetchAndRenderRecurring();
+    };
+
+    window.deleteSeriesRow = async function(recId) {
+      const s = currentSeriesList.find(x => x.Recurring_ID === recId);
+      const title = s ? `${recId} — ${s.Template_Title}` : recId;
+      const ok = await App.confirmModal(
+        `Xác nhận xóa vĩnh viễn chuỗi định kỳ "${title}"?\n\n(Chuỗi sẽ ngừng sinh nhiệm vụ mới. Các nhiệm vụ đã hoàn thành trước đây vẫn được giữ nguyên lịch sử KPI.)`,
+        { title: 'Xóa chuỗi nhiệm vụ định kỳ', confirmText: 'Xóa chuỗi', danger: true }
+      );
+      if (!ok) return;
+      const res = await ApiClient.call('recurring.delete', { recurringId: recId, deleteOpenTasks: false });
       App.toast(res.message, res.success ? 'success' : 'error');
       if (res.success) fetchAndRenderRecurring();
     };
@@ -730,6 +1168,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const status = params.get('status');
+      const initialGroupId = params.get('groupId') || '';
       const statusFilter = document.getElementById('flt-status');
       if (Array.from(statusFilter.options).some(option => option.value === status)) {
         statusFilter.value = status;
@@ -737,11 +1176,46 @@
       syncQuickFiltersUi();
       if (params.get('tab') === 'recurring') {
         switchMainTab('recurring');
+        loadFilterOptions().catch(error => App.toast(error.message, 'error'));
+      } else if (initialGroupId) {
+        loadFilterOptions()
+          .then(() => {
+            const gSel = document.getElementById('flt-group');
+            if (gSel && Array.from(gSel.options).some(o => o.value === initialGroupId)) {
+              gSel.value = initialGroupId;
+            }
+            fetchAndRenderTasks();
+          })
+          .catch(error => {
+            App.toast(error.message, 'error');
+            fetchAndRenderTasks();
+          });
       } else {
         fetchAndRenderTasks();
+        loadFilterOptions().catch(error => App.toast(error.message, 'error'));
       }
-      loadFilterOptions().catch(error => App.toast(error.message, 'error'));
       loadDirectiveContextSafe(user);
+      loadPendingExtendCountSafe();
+
+      document.getElementById('form-create-tpl').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawLines = document.getElementById('nt-items').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        const items = rawLines.map(line => {
+          const p = line.split('|').map(x => x.trim());
+          return { title: p[0], offsetDays: parseInt(p[1], 10) || 0, dueTime: p[2] || '17:00', priority: (p[3] || 'MEDIUM').toUpperCase() };
+        }).filter(x => x.title);
+        const res = await ApiClient.call('templates.save', {
+          name: document.getElementById('nt-name').value.trim(),
+          description: document.getElementById('nt-desc').value.trim(),
+          items
+        });
+        App.toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          document.getElementById('form-create-tpl').reset();
+          toggleCreateTemplateForm(false);
+          loadTemplatesList();
+        }
+      });
 
       document.getElementById('tab-btn-tasks').addEventListener('click', () => switchMainTab('tasks'));
       document.getElementById('tab-btn-recurring').addEventListener('click', () => switchMainTab('recurring'));

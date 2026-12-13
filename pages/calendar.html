@@ -131,6 +131,65 @@
     </div>
   </div>
 
+  <!-- MODAL THÊM NHANH NHIỆM VỤ KHI NHẤP CHUỘT PHẢI VÀO NGÀY TRÊN LỊCH -->
+  <div class="modal-backdrop" id="modal-quick-cal-task">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="card-header">
+        <div class="card-title" id="qct-modal-title">⚡ Thêm nhanh Nhiệm vụ</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('modal-quick-cal-task').classList.remove('open')">✕</button>
+      </div>
+      <form id="form-quick-cal-task">
+        <div class="form-group">
+          <label class="form-label">Tên nhiệm vụ / công việc *</label>
+          <input type="text" id="qct-title" class="form-control" placeholder="Nhập tên công việc cần thực hiện..." required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Ngày hoàn thành *</label>
+            <input type="date" id="qct-due-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Giờ hoàn thành *</label>
+            <input type="time" id="qct-due-time" class="form-control" value="17:00" required>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group" id="qct-cat-wrap">
+            <label class="form-label">Phân loại</label>
+            <select id="qct-category" class="form-control">
+              <option value="PERSONAL">Công việc cá nhân</option>
+              <option value="ASSIGNED">Giao nhiệm vụ cho cán bộ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mức ưu tiên</label>
+            <select id="qct-priority" class="form-control">
+              <option value="MEDIUM" selected>Trung bình</option>
+              <option value="HIGH">Cao</option>
+              <option value="URGENT">Khẩn cấp</option>
+              <option value="LOW">Thấp</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="qct-assignee-wrap" style="display:none;">
+          <label class="form-label">Người thực hiện chính *</label>
+          <select id="qct-assignee" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nội dung / Ghi chú ngắn (tùy chọn)</label>
+          <textarea id="qct-desc" class="form-control" rows="2" placeholder="Nhập yêu cầu cụ thể nếu cần..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button type="button" id="btn-qct-full-form" class="btn btn-outline btn-sm" title="Chuyển sang trang Tạo công việc đầy đủ với thông tin vừa nhập">📝 Tạo đầy đủ →</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('modal-quick-cal-task').classList.remove('open')">Hủy</button>
+            <button type="submit" id="btn-qct-submit" class="btn btn-primary">💾 Lưu & Đồng bộ Lịch</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="../assets/js/api.js?v=20261209"></script>
   <script src="../assets/js/app.js?v=20261209"></script>
   <script src="../assets/js/tasks.js"></script>

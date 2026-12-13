@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0f2942">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QLCV & KPI">
+<title>Hướng dẫn sử dụng - Hệ thống Quản lý Công việc & KPI</title>
+<link rel="stylesheet" href="../assets/css/style.css?v=20261209">
+<link rel="stylesheet" href="../assets/css/interface.css?v=20261210">
+<style>
+  .guide-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .guide-role-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .guide-frame-wrap {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  #role-guide-frame {
+    width: 100%;
+    height: calc(100vh - 185px);
+    min-height: 620px;
+    border: none;
+    display: block;
+    background: #f1f5f9;
+  }
+  @media (max-width: 768px) {
+    #role-guide-frame {
+      height: calc(100vh - 220px);
+      min-height: 520px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrapper">
+      <header class="topbar" id="app-topbar"></header>
+      <main class="content-container">
+
+        <div class="card" style="padding: 14px 18px;">
+          <div class="guide-bar">
+            <div>
+              <div class="card-title" id="guide-role-heading" style="margin-bottom:2px;">📖 Hướng dẫn sử dụng Hệ thống</div>
+              <small id="guide-role-sub" style="color:var(--slate-500);">Tài liệu có ảnh chụp màn hình thực tế &amp; chú thích từng nút theo đúng vai trò tài khoản đang đăng nhập</small>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div class="guide-role-tabs" id="admin-role-switcher" style="display:none;">
+                <button type="button" class="btn btn-primary btn-sm" data-role="SUPER_ADMIN" onclick="loadRoleManual('SUPER_ADMIN')">👑 Quản trị viên</button>
+                <button type="button" class="btn btn-outline btn-sm" data-role="MANAGER" onclick="loadRoleManual('MANAGER')">🛡️ Quản lý bộ phận</button>
+                <button type="button" class="btn btn-outline btn-sm" data-role="USER" onclick="loadRoleManual('USER')">👤 Nhân viên</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="printCurrentManual()">🖨️ In / Lưu PDF</button>
+              <a id="btn-download-manual" href="../guides/HUONG_DAN_USER.html" download class="btn btn-primary btn-sm">📥 Tải tài liệu (.html)</a>
+            </div>
+          </div>
+
+          <div class="guide-frame-wrap">
+            <iframe id="role-guide-frame" title="Hướng dẫn sử dụng theo vai trò"></iframe>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js?v=20261213"></script>
+  <script src="../assets/js/app.js?v=20261213"></script>
+  <script>
+    const ROLE_MANUALS = {
+      SUPER_ADMIN: {
+        file: '../guides/HUONG_DAN_SUPER_ADMIN.html',
+        downloadName: 'HUONG_DAN_SU_DUNG_SUPER_ADMIN.html',
+        heading: '📖 Hướng dẫn sử dụng — Quản trị Hệ thống (SUPER_ADMIN)',
+        sub: 'Đầy đủ 19 mục chức năng điều hành toàn đơn vị, quản trị nhân sự, xuất báo cáo, Zalo Bot & máy chủ.'
+      },
+      MANAGER: {
+        file: '../guides/HUONG_DAN_MANAGER.html',
+        downloadName: 'HUONG_DAN_SU_DUNG_MANAGER.html',
+        heading: '📖 Hướng dẫn sử dụng — Quản lý Bộ phận (MANAGER)',
+        sub: 'Đầy đủ 10 mục điều phối trợ lý, giao việc, duyệt báo cáo, gia hạn, gợi ý chỉ đạo, KPI & Zalo Bot.'
+      },
+      USER: {
+        file: '../guides/HUONG_DAN_USER.html',
+        downloadName: 'HUONG_DAN_SU_DUNG_USER.html',
+        heading: '📖 Hướng dẫn sử dụng — Nhân viên Thực hiện (USER)',
+        sub: 'Đầy đủ 8 mục tiếp nhận việc, cập nhật tiến độ, báo cáo, xin gia hạn, tạo việc cá nhân/phối hợp & Zalo Bot.'
+      }
+    };
+
+    window.loadRoleManual = function(roleKey) {
+      const cfg = ROLE_MANUALS[roleKey] || ROLE_MANUALS.USER;
+      const frame = document.getElementById('role-guide-frame');
+      const heading = document.getElementById('guide-role-heading');
+      const sub = document.getElementById('guide-role-sub');
+      const dlBtn = document.getElementById('btn-download-manual');
+
+      if (frame) frame.src = cfg.file;
+      if (heading) heading.textContent = cfg.heading;
+      if (sub) sub.textContent = cfg.sub;
+      if (dlBtn) {
+        dlBtn.href = cfg.file;
+        dlBtn.setAttribute('download', cfg.downloadName);
+      }
+
+      document.querySelectorAll('#admin-role-switcher button[data-role]').forEach(btn => {
+        const active = btn.getAttribute('data-role') === roleKey;
+        btn.className = active ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      });
+    };
+
+    window.printCurrentManual = function() {
+      const frame = document.getElementById('role-guide-frame');
+      try {
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+          return;
+        }
+      } catch (e) {}
+      window.print();
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await App.initProtectedPage('guide', 'Hướng dẫn sử dụng');
+      if (!user) return;
+      const role = String(user.Role || 'USER').toUpperCase();
+      if (role === 'SUPER_ADMIN') {
+        const sw = document.getElementById('admin-role-switcher');
+        if (sw) sw.style.display = 'flex';
+      }
+      loadRoleManual(ROLE_MANUALS[role] ? role : 'USER');
+    });
+  </script>
+</body>
+</html>

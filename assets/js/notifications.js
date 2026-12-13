@@ -6,9 +6,11 @@
 
 const NotificationsController = {
   TYPE_LABELS: {
-    TASK_NEW:         'Giao nhiệm vụ mới',
-    TASK_GROUP_NEW:   'Nhiệm vụ nhóm mới',
-    TASK_UPDATED:     'Cập nhật nhiệm vụ',
+    TASK_NEW:              'Giao nhiệm vụ mới',
+    TASK_GROUP_NEW:        'Nhiệm vụ nhóm / Phối hợp',
+    TASK_ACCEPTED:         'Cán bộ đã tiếp nhận việc',
+    TASK_PROGRESS_UPDATED: 'Cập nhật tiến độ / Chuyển thẻ Kanban',
+    TASK_UPDATED:          'Cập nhật nhiệm vụ',
     TASK_EXTENDED:    'Gia hạn nhiệm vụ',
     TASK_CANCELLED:   'Hủy nhiệm vụ',
     REMIND_DEADLINE:  'Nhắc việc sắp đến hạn',
@@ -20,9 +22,18 @@ const NotificationsController = {
     REQUEST_PROGRESS: 'Yêu cầu báo cáo tiến độ',
     REPORT_APPROVED:  'Xác nhận hoàn thành',
     REPORT_REJECTED:  'Yêu cầu bổ sung / Làm lại',
-    NEW_COMMENT:      'Trao đổi mới',
-    TEST_BOT:         'Kiểm thử Zalo Bot',
-    TEST_EMAIL:       'Kiểm thử Gmail'
+    NEW_COMMENT:        'Trao đổi mới',
+    TASK_TRANSFERRED:   'Chuyển giao nhiệm vụ',
+    EXTENSION_REQUEST:  'Đề nghị gia hạn',
+    EXTENSION_APPROVED: 'Phê duyệt gia hạn',
+    EXTENSION_REJECTED: 'Từ chối gia hạn',
+    URGENT_BROADCAST:   'Thông báo khẩn toàn đơn vị',
+    URGENT_ACK_REPORT:  'Xác nhận đã đọc thông báo khẩn',
+    DAILY_CHECKIN:      'Điểm danh / Giao ban sáng',
+    SYSTEM_WAKE:        'Hệ thống khởi động sẵn sàng',
+    SYSTEM_SLEEP:       'Hệ thống tạm nghỉ theo lịch',
+    TEST_BOT:           'Kiểm thử Zalo Bot',
+    TEST_EMAIL:         'Kiểm thử Gmail'
   },
 
   renderChannelBadge(channel) {
@@ -32,17 +43,46 @@ const NotificationsController = {
     if (channel === 'FALLBACK_EMAIL') {
       return '<span class="status-badge" style="background:#fef3c7;color:#b45309;">📧 Gmail Dự phòng</span>';
     }
+    if (channel === 'GMAIL') {
+      return '<span class="status-badge" style="background:#e0f2fe;color:#0369a1;">📧 Gmail</span>';
+    }
     return `<span class="status-badge" style="background:#e0f2fe;color:#0369a1;">📧 ${App.escapeHtml(channel)}</span>`;
   },
 
   renderSendStatusBadge(status) {
-    if (status === 'SENT' || status === 'FALLBACK_SENT') {
-      return `<span class="status-badge status-ACTIVE">✅ Thành công (${App.escapeHtml(status)})</span>`;
+    if (status === 'SENT') {
+      return '<span class="status-badge status-ACTIVE">✅ Đã gửi</span>';
+    }
+    if (status === 'FALLBACK_SENT') {
+      return '<span class="status-badge status-ACTIVE">✅ Đã gửi (Dự phòng Email)</span>';
     }
     if (status === 'FAILED') {
       return '<span class="status-badge status-LOCKED">❌ Thất bại</span>';
     }
     return `<span class="status-badge">${App.escapeHtml(status)}</span>`;
+  },
+
+  humanizeMessageText(text) {
+    const map = {
+      OVERDUE: 'Quá hạn',
+      IN_PROGRESS: 'Đang thực hiện',
+      PENDING: 'Chưa tiếp nhận',
+      ACCEPTED: 'Đã tiếp nhận',
+      WAITING_REPORT: 'Chờ báo cáo',
+      REPORTED: 'Đã báo cáo',
+      WAITING_CONFIRM: 'Chờ xác nhận',
+      COMPLETED: 'Hoàn thành',
+      PAUSED: 'Tạm dừng',
+      CANCELLED: 'Đã hủy',
+      URGENT: 'Khẩn cấp',
+      HIGH: 'Cao',
+      MEDIUM: 'Trung bình',
+      LOW: 'Thấp',
+      SUPER_ADMIN: 'Quản trị viên',
+      MANAGER: 'Quản lý / Chỉ huy',
+      USER: 'Cán bộ'
+    };
+    return String(text || '').replace(/\b(OVERDUE|IN_PROGRESS|PENDING|ACCEPTED|WAITING_REPORT|REPORTED|WAITING_CONFIRM|COMPLETED|PAUSED|CANCELLED|URGENT|HIGH|MEDIUM|LOW|SUPER_ADMIN|MANAGER|USER)\b/g, m => map[m] || m);
   },
 
   async loadNotifications() {
@@ -104,7 +144,7 @@ const NotificationsController = {
           </td>
           <td data-label="Nội dung">
             <div style="font-weight:700;color:var(--navy-800);">${App.escapeHtml(n.Title)}</div>
-            <div style="font-size:12px;white-space:pre-wrap;color:var(--slate-700);max-width:380px;">${App.escapeHtml(n.Message_Body)}</div>
+            <div style="font-size:12px;white-space:pre-wrap;color:var(--slate-700);max-width:380px;">${App.escapeHtml(this.humanizeMessageText(n.Message_Body))}</div>
           </td>
           <td data-label="Kênh gửi">${this.renderChannelBadge(n.Channel)}</td>
           <td data-label="Trạng thái">

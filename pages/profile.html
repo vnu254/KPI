@@ -53,28 +53,34 @@
             </form>
           </div>
 
-          <!-- KHỐI 2: LIÊN KẾT TRỰC TIẾP ZALO BOT (KHÔNG DÙNG WEBHOOK) -->
+          <!-- KHỐI 2: LIÊN KẾT NHANH ZALO BOT (TỰ ĐỘNG 10 GIÂY KHÔNG CẦN ADMIN) -->
           <div class="card">
             <div class="card-header">
-              <div class="card-title">Liên kết Zalo</div>
+              <div class="card-title">Liên kết Zalo Bot (Tự động 10 giây)</div>
             </div>
-            <div class="form-group">
-              <label class="form-label">Cách 1: Nhập trực tiếp mã Zalo Chat ID của bạn</label>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" id="prof-zalo-chatid" class="form-control" placeholder="Ví dụ: 3fded422ae7e47201e6f">
-                <button type="button" id="btn-save-chatid" class="btn btn-primary" style="white-space: nowrap;">Lưu & Xác nhận</button>
+
+            <div class="form-group" style="padding:12px 14px;background:var(--blue-50,#eff6ff);border:1px solid var(--blue-100,#bfdbfe);border-radius:10px;">
+              <label class="form-label" style="color:var(--navy-800);">⚡ Cách 1 (Khuyên dùng): Tự liên kết 1 bước — Không cần biết Chat ID</label>
+              <p style="font-size: 12.5px; color: var(--slate-700); margin-bottom: 10px;">
+                <strong>Bước 1:</strong> Bấm <em>"Tạo mã liên kết"</em> → bấm <em>"Sao chép mã"</em>.<br>
+                <strong>Bước 2:</strong> Mở Zalo Bot và dán gửi mã <strong>LK_xxxxxx</strong> đó → <strong>Bot tự động liên kết ngay lập tức</strong> (sau 3 giây bấm <em>"Đồng bộ trạng thái"</em> để cập nhật lên Web).
+              </p>
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <button type="button" id="btn-gen-code" class="btn btn-primary btn-sm">🔑 Tạo mã liên kết</button>
+                <input type="text" id="input-link-code" class="form-control" style="max-width: 140px; font-weight: 700; text-align:center;" placeholder="LK_xxxxxx" readonly>
+                <button type="button" id="btn-copy-code" class="btn btn-outline btn-sm">📋 Sao chép mã</button>
+                <button type="button" id="btn-verify-code" class="btn btn-outline btn-sm">✅ Đồng bộ trạng thái</button>
               </div>
             </div>
 
             <div class="form-group" style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--slate-300);">
-              <label class="form-label">Cách 2: Tự động dò Chat ID bằng Mã liên kết (Không cần biết trước ID)</label>
-              <p style="font-size: 12px; color: var(--slate-500); margin-bottom: 8px;">
-                Bấm nút tạo mã, gửi mã <strong>LK_xxxxxx</strong> vào Zalo Bot trên điện thoại, sau đó bấm "Kiểm tra & Liên kết".
+              <label class="form-label">Cách 2: Lấy trực tiếp mã Zalo Chat ID từ Bot</label>
+              <p style="font-size: 12.5px; color: var(--slate-600); margin-bottom: 8px;">
+                Mở Zalo Bot nhắn <strong>bất kỳ tin nhắn nào</strong> (VD: <code>chào</code> hoặc <code>ID</code>) → Bot trả về <strong>1 tin nhắn riêng chỉ chứa mã Chat ID</strong> để bạn chạm giữ <em>Sao chép</em> và dán vào ô dưới đây:
               </p>
-              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <button type="button" id="btn-gen-code" class="btn btn-outline btn-sm">Tạo mã liên kết</button>
-                <input type="text" id="input-link-code" class="form-control" style="max-width: 150px; font-weight: 700;" placeholder="LK_xxxxxx">
-                <button type="button" id="btn-verify-code" class="btn btn-primary btn-sm">Kiểm tra & Liên kết</button>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="prof-zalo-chatid" class="form-control" placeholder="Ví dụ: 3fded422ae7e47201e6f">
+                <button type="button" id="btn-save-chatid" class="btn btn-primary" style="white-space: nowrap;">Lưu & Xác nhận</button>
               </div>
             </div>
 
@@ -103,12 +109,43 @@
             </form>
           </div>
 
+          <!-- KHỐI 4: BÁO LỊCH CÔNG TÁC / NGHỈ PHÉP (VANG) -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🗓️ Lịch Công tác / Nghỉ phép (Vắng mặt)</div>
+            </div>
+            <div id="prof-absence-status" style="margin-bottom:10px;font-size:13px;"></div>
+            <form id="form-absence">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Từ ngày *</label>
+                  <input type="date" id="abs-from" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Đến ngày *</label>
+                  <input type="date" id="abs-to" class="form-control" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Lý do (Công tác / Nghỉ phép / Trực...)</label>
+                <input type="text" id="abs-reason" class="form-control" placeholder="VD: Đi công tác cơ sở / Nghỉ phép năm">
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary btn-sm">🗓️ Lưu lịch vắng mặt</button>
+                <button type="button" id="btn-clear-absence" class="btn btn-outline btn-sm">✕ Hủy lịch vắng</button>
+              </div>
+              <small style="color:var(--slate-500);display:block;margin-top:6px;">
+                Hoặc nhắn Zalo Bot: <code>VANG 15/12 17/12 Công tác cơ sở</code>. Chỉ huy sẽ thấy cảnh báo nếu giao việc trùng ngày vắng.
+              </small>
+            </form>
+          </div>
+
         </div>
       </main>
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/api.js?v=20261210"></script>
   <script src="../assets/js/app.js?v=20261209"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -175,9 +212,28 @@
         const res = await ApiClient.call('profile.generateZaloCode');
         if (res.success) {
           document.getElementById('input-link-code').value = res.data.linkCode;
-          App.toast(`Hãy nhắn mã ${res.data.linkCode} vào Zalo Bot rồi bấm Kiểm tra!`);
+          App.toast(`Đã tạo mã ${res.data.linkCode}. Hãy gửi mã này vào Zalo Bot — Bot sẽ tự liên kết ngay!`, 'success');
         }
       });
+
+      // Sao chép nhanh mã LK_xxxxxx
+      const btnCopyCode = document.getElementById('btn-copy-code');
+      if (btnCopyCode) {
+        btnCopyCode.addEventListener('click', async () => {
+          const code = document.getElementById('input-link-code').value.trim();
+          if (!code) {
+            App.toast('Hãy bấm "Tạo mã liên kết" trước.', 'error');
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(code);
+            App.toast('Đã sao chép mã ' + code + ' — hãy mở Zalo Bot và dán gửi ngay!', 'success');
+          } catch (e) {
+            document.getElementById('input-link-code').select();
+            App.toast('Hãy bấm giữ ô mã để sao chép: ' + code);
+          }
+        });
+      }
 
       // Đối chiếu mã LK_xxxxxx bằng getUpdates (Không dùng Webhook)
       document.getElementById('btn-verify-code').addEventListener('click', async () => {
@@ -212,6 +268,47 @@
         }
         const res = await ApiClient.call('zalo.testDirectSend', { chatId: chatId });
         App.toast(res.message, res.success ? 'success' : 'error');
+      });
+
+      // Tải & quản lý lịch Công tác / Nghỉ phép cá nhân
+      async function loadMyAbsence() {
+        const box = document.getElementById('prof-absence-status');
+        if (!box) return;
+        const res = await ApiClient.call('absences.list', {});
+        if (!res.success) return;
+        const mine = (res.data.absences || []).find(a => a.userId === user.User_ID);
+        if (mine) {
+          document.getElementById('abs-from').value = mine.fromDate || '';
+          document.getElementById('abs-to').value = mine.toDate || '';
+          document.getElementById('abs-reason').value = mine.reason || '';
+          box.innerHTML = `<div style="padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;">🗓️ Đang đăng ký vắng mặt: <strong>${App.escapeHtml(mine.fromDate)} → ${App.escapeHtml(mine.toDate)}</strong> (${App.escapeHtml(mine.reason)})</div>`;
+        } else {
+          const today = new Date().toISOString().slice(0, 10);
+          if (!document.getElementById('abs-from').value) document.getElementById('abs-from').value = today;
+          if (!document.getElementById('abs-to').value) document.getElementById('abs-to').value = today;
+          box.innerHTML = '<div style="padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;color:#166534;">✅ Hiện tại đang làm việc bình thường.</div>';
+        }
+      }
+      loadMyAbsence();
+
+      document.getElementById('form-absence').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await ApiClient.call('absences.save', {
+          fromDate: document.getElementById('abs-from').value,
+          toDate: document.getElementById('abs-to').value,
+          reason: document.getElementById('abs-reason').value.trim()
+        });
+        App.toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) loadMyAbsence();
+      });
+
+      document.getElementById('btn-clear-absence').addEventListener('click', async () => {
+        const res = await ApiClient.call('absences.clear', {});
+        App.toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          document.getElementById('abs-reason').value = '';
+          loadMyAbsence();
+        }
       });
 
       // Đổi mật khẩu

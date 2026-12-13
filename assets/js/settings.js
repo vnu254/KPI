@@ -78,6 +78,8 @@ const SettingsController = {
     document.getElementById('set-session-hours').value = s['SESSION_TIMEOUT_HOURS'] || '24';
     document.getElementById('set-enable-zalo').checked = String(s['ENABLE_ZALO_BOT']).toLowerCase() !== 'false';
     document.getElementById('set-enable-fallback').checked = String(s['ENABLE_EMAIL_FALLBACK']).toLowerCase() !== 'false';
+    const mgrUsersChk = document.getElementById('set-allow-mgr-users');
+    if (mgrUsersChk) mgrUsersChk.checked = String(s['ALLOW_MANAGER_USER_MGMT'] || 'false').toLowerCase() === 'true';
     document.getElementById('set-enable-calendar').checked = String(s['ENABLE_CALENDAR_SYNC']).toLowerCase() !== 'false';
 
     let savedMins = [];
@@ -96,10 +98,34 @@ const SettingsController = {
       chk.checked = !disabledTypes.includes(chk.value);
     });
 
-    // Tab 2: Cấu hình Zalo Bot (Script Properties)
+    // Tab 2: Cấu hình Zalo Bot (Script Properties & Webhook tức thì)
     document.getElementById('sec-zalo-url').value = sec.ZALO_BOT_API_URL || 'https://bot-api.zapps.me';
     document.getElementById('sec-zalo-token-masked').textContent = sec.ZALO_BOT_TOKEN_MASKED || '(Chưa cấu hình)';
     document.getElementById('sec-spreadsheet-id').textContent = sec.SPREADSHEET_ID || '';
+
+    const botNameEl = document.getElementById('sec-zalo-bot-name');
+    if (botNameEl) {
+      botNameEl.textContent = sec.ZALO_BOT_NAME || (sec.HAS_ZALO_BOT_TOKEN ? 'Đã cấu hình Token (bấm Kích hoạt Webhook để đồng bộ tên Bot)' : 'Chưa kết nối Bot');
+    }
+    const whBadge = document.getElementById('sec-zalo-webhook-badge');
+    if (whBadge) {
+      if (sec.ZALO_WEBHOOK_ACTIVE) {
+        whBadge.className = 'status-badge status-ACTIVE';
+        whBadge.textContent = sec.ZALO_WEBHOOK_REGISTERED_AT
+          ? `🟢 Webhook tức thì ĐÃ BẬT (${sec.ZALO_WEBHOOK_REGISTERED_AT})`
+          : '🟢 Webhook tức thì ĐÃ BẬT';
+      } else if (sec.HAS_ZALO_BOT_TOKEN) {
+        whBadge.className = 'status-badge status-LOCKED';
+        whBadge.textContent = '⚠️ Chưa bật Webhook tức thì (Bấm Kích hoạt 1 chạm)';
+      } else {
+        whBadge.className = 'status-badge status-LOCKED';
+        whBadge.textContent = '⚪ Chưa có Token Bot';
+      }
+    }
+    const execUrlEl = document.getElementById('sec-zalo-exec-url');
+    if (execUrlEl) {
+      execUrlEl.value = sec.ZALO_KPI_WEBAPP_EXEC_URL || (window.ApiClient && typeof ApiClient.getActiveExecUrl === 'function' ? ApiClient.getActiveExecUrl() : '');
+    }
 
     // Tab 3: Calendar, Gmail, Triggers & Công tắc Sao lưu / Xoay vòng
     document.getElementById('sec-trigger-15m').innerHTML = trig.has15MinScanner

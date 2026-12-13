@@ -399,6 +399,19 @@ const App = {
     const collapsed = this.isSidebarCollapsed();
     this.applySidebarCollapsed(collapsed);
 
+    // 0. Đảm bảo favicon & Apple Touch Icon đồng bộ Mẫu A trên mọi trang
+    if (document.head && !document.querySelector('link[rel="icon"][href*="icon.svg"]')) {
+      const l1 = document.createElement('link');
+      l1.rel = 'icon';
+      l1.type = 'image/svg+xml';
+      l1.href = root + 'assets/icons/icon.svg';
+      document.head.appendChild(l1);
+      const l2 = document.createElement('link');
+      l2.rel = 'apple-touch-icon';
+      l2.href = root + 'assets/icons/icon-192.png';
+      document.head.appendChild(l2);
+    }
+
     // 1. Tạo màn che tối (Overlay) cho Mobile
     let overlayEl = document.getElementById('sidebar-overlay');
     if (!overlayEl) {
@@ -414,7 +427,7 @@ const App = {
     if (sidebarEl) {
       sidebarEl.innerHTML = `
         <div class="sidebar-brand">
-          <div class="brand-badge">QL</div>
+          <div class="brand-badge" style="background:transparent;padding:0;overflow:hidden;"><img src="${root}assets/icons/icon.svg" alt="QLCV & KPI" style="width:100%;height:100%;display:block;border-radius:10px;"></div>
           <div class="brand-text">
             <div class="brand-title">QUẢN LÝ CÔNG VIỆC</div>
             <div class="brand-subtitle">Hệ thống điều hành nội bộ</div>
@@ -461,7 +474,7 @@ const App = {
           ${isAdmin ? `<a href="${root}pages/settings.html" data-page="settings" title="Cài đặt Hệ thống" class="nav-item ${activeKey === 'settings' ? 'active' : ''}">
             <span class="nav-ico">${this.icons.settings}</span><span class="nav-label">Cài đặt Hệ thống</span>
           </a>` : ''}
-          <a href="${root}docs/HUONG_DAN_SU_DUNG.html" target="_blank" rel="noopener" title="Hướng dẫn sử dụng Web App & Zalo Bot" class="nav-item">
+          <a href="${root}pages/guide.html" title="Hướng dẫn sử dụng theo vai trò & Zalo Bot" class="nav-item ${activeKey === 'guide' ? 'active' : ''}">
             <span class="nav-ico">${this.icons.guide}</span><span class="nav-label">Hướng dẫn sử dụng</span>
           </a>
         </div>
@@ -475,6 +488,10 @@ const App = {
             <div>Tài khoản: <strong style="color:#fff;">${this.escapeHtml(u.Full_Name)}</strong></div>
             <div>Phiên bản: 9.6 (KPI & Zalo Bot)</div>
             <div>Zalo: <strong>${u.Zalo_Linked ? '✅ Đã liên kết' : '⚠️ Chưa liên kết'}</strong></div>
+            <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:10.8px;line-height:1.45;word-break:break-word;">
+              <div>Tác giả: <strong style="color:#fff;">Nguyễn Xuân Lành</strong></div>
+              <div>Email: <span style="color:#93c5fd;cursor:pointer;" onclick="window.location.href='mailto:xuanlanh24@gmail.com'">xuanlanh24@gmail.com</span></div>
+            </div>
           </div>
         </div>
       `;
@@ -564,6 +581,25 @@ const App = {
 
     // 5. Render Nút nổi (+) Tạo công việc nhanh trên Mobile cho Dashboard & Tasks
     this.renderMobileFab(activeKey, root);
+
+    // 6. Ẩn thanh xem trước đường dẫn góc dưới bên trái trình duyệt
+    this.stripHoverUrlPreview(document);
+  },
+
+  stripHoverUrlPreview(container) {
+    try {
+      const rootNode = container || document;
+      rootNode.querySelectorAll('a[href]').forEach(a => {
+        if (a.hasAttribute('download')) return;
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('javascript:')) return;
+        a.setAttribute('data-nav-href', href);
+        a.removeAttribute('href');
+        if (!a.getAttribute('role')) a.setAttribute('role', 'link');
+        if (!a.hasAttribute('tabindex')) a.setAttribute('tabindex', '0');
+        a.style.cursor = 'pointer';
+      });
+    } catch (e) {}
   },
 
   renderMobileBottomNav(activeKey, root) {
@@ -623,6 +659,72 @@ const App = {
 };
 
 window.App = App;
+
+// Ẩn hoàn toàn khung xem trước URL góc dưới bên trái trình duyệt khi rê chuột vào bất kỳ liên kết nào
+(function initHideBrowserUrlBar() {
+  if (window.__qlcvNoUrlPreviewInstalled) return;
+  window.__qlcvNoUrlPreviewInstalled = true;
+
+  const detachHref = (a) => {
+    if (!a || a.tagName !== 'A' || a.hasAttribute('download')) return a;
+    const href = a.getAttribute('href');
+    if (href && !href.startsWith('javascript:')) {
+      a.setAttribute('data-nav-href', href);
+      a.removeAttribute('href');
+      if (!a.getAttribute('role')) a.setAttribute('role', 'link');
+      if (!a.hasAttribute('tabindex')) a.setAttribute('tabindex', '0');
+      a.style.cursor = 'pointer';
+    }
+    return a;
+  };
+
+  document.addEventListener('pointerover', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (a) detachHref(a);
+  }, true);
+
+  document.addEventListener('focusin', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (a) detachHref(a);
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented) return;
+    const el = e.target && e.target.closest ? e.target.closest('a[data-nav-href]') : null;
+    if (!el) return;
+    const dest = el.getAttribute('data-nav-href');
+    if (!dest) return;
+    const openBlank = el.getAttribute('target') === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey;
+    if (openBlank) window.open(dest, '_blank', 'noopener');
+    else window.location.href = dest;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (document.querySelector('.ui-dialog-box')) return;
+      const openModals = document.querySelectorAll('.modal-backdrop.open');
+      if (openModals.length > 0) {
+        openModals[openModals.length - 1].classList.remove('open');
+      }
+      return;
+    }
+    if (e.key !== 'Enter') return;
+    const el = e.target && e.target.closest ? e.target.closest('a[data-nav-href]') : null;
+    if (!el) return;
+    e.preventDefault();
+    const dest = el.getAttribute('data-nav-href');
+    if (dest) {
+      if (el.getAttribute('target') === '_blank') window.open(dest, '_blank', 'noopener');
+      else window.location.href = dest;
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => App.stripHoverUrlPreview(document));
+  } else {
+    App.stripHoverUrlPreview(document);
+  }
+})();
 
 // TÍCH HỢP SERVICE WORKER (PWA)
 if ('serviceWorker' in navigator) {

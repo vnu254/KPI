@@ -59,6 +59,11 @@ const ApiClient = {
     }
   },
 
+  getActiveExecUrl() {
+    const rawEndpoint = localStorage.getItem('CUSTOM_GAS_URL') || AppConfig.GAS_WEB_APP_URL;
+    return this.normalizeGasUrl(rawEndpoint);
+  },
+
   async call(action, payload = {}, options = {}) {
     const rawEndpoint = localStorage.getItem('CUSTOM_GAS_URL') || AppConfig.GAS_WEB_APP_URL;
     const endpoint = this.normalizeGasUrl(rawEndpoint);
@@ -126,3 +131,24 @@ const ApiClient = {
 
 window.AppConfig = AppConfig;
 window.ApiClient = ApiClient;
+
+// Khóa menu chuột phải, Xem nguồn trang (Ctrl+U), Lưu trang (Ctrl+S) và mở DevTools (F12 / Ctrl+Shift+I/J/C) trên toàn ứng dụng
+(function protectClientSource() {
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  }, { capture: true });
+
+  document.addEventListener('keydown', (e) => {
+    const k = String(e.key || '').toLowerCase();
+    const ctrlOrMeta = e.ctrlKey || e.metaKey;
+    const isF12 = k === 'f12' || e.keyCode === 123;
+    const isViewSource = ctrlOrMeta && (k === 'u' || k === 's');
+    const isDevTools = (ctrlOrMeta && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) ||
+      (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k));
+    if (isF12 || isViewSource || isDevTools) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+  }, { capture: true });
+})();

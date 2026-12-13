@@ -71,6 +71,9 @@
               <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
                 <input type="checkbox" id="set-enable-calendar" checked> Tự động đồng bộ nhiệm vụ lên Google Calendar
               </label>
+              <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;flex-basis:100%;">
+                <input type="checkbox" id="set-allow-mgr-users"> Cho phép Quản lý (MANAGER) tự tạo, sửa, khóa và cấp lại mật khẩu Nhân viên thuộc bộ phận mình phụ trách
+              </label>
             </div>
 
             <button type="submit" class="btn btn-primary">💾 Lưu Cấu hình Hệ thống</button>
@@ -78,39 +81,68 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- TAB 2: CẤU HÌNH ZALO BOT TRỰC TIẾP (SCRIPT PROPERTIES)                    -->
+        <!-- TAB 2: CẤU HÌNH ZALO BOT TRỰC TIẾP (SCRIPT PROPERTIES + WEBHOOK 1 CHẠM)   -->
         <!-- ========================================================================= -->
         <div id="tab-view-zalo" class="card" style="display: none;">
           <div class="card-header">
             <div>
-              <div class="card-title">2. Cấu hình Bảo mật Zalo Bot Trực tiếp (Lưu ẩn trong Script Properties)</div>
-              <small style="color:var(--slate-500);">Token của Zalo Bot được lưu hoàn toàn ở Backend Google Apps Script, không bao giờ lộ ra mã nguồn GitHub</small>
+              <div class="card-title">2. Cấu hình Bảo mật Zalo Bot & Kích hoạt Webhook 1 chạm</div>
+              <small style="color:var(--slate-500);">Token được lưu ẩn hoàn toàn trong Script Properties của Google Apps Script, tự kiểm tra sống/chết (getMe) và tự đăng ký Webhook nhận tin tức thì mà không cần mở Apps Script.</small>
             </div>
           </div>
 
-          <form id="form-secret-settings">
+          <!-- TRẠNG THÁI BOT & WEBHOOK HIỆN TẠI -->
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:16px;background:var(--blue-50,#eff6ff);border:1px solid var(--blue-100,#bfdbfe);border-radius:10px;">
+            <div>
+              <div style="font-size:12.5px;color:var(--slate-600);">Zalo Bot đang kết nối</div>
+              <div style="font-weight:700;font-size:15px;color:var(--navy-800);margin-top:2px;">🤖 <span id="sec-zalo-bot-name">Đang tải...</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="sec-zalo-webhook-badge" class="status-badge status-ACTIVE">Đang kiểm tra...</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-register-zalo-webhook">🔄 Kích hoạt lại Webhook 1 chạm</button>
+            </div>
+          </div>
+
+          <form id="form-secret-settings" autocomplete="off">
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label">Zalo Bot API Base URL / Endpoint *</label>
-                <input type="text" id="sec-zalo-url" class="form-control" value="https://bot-api.zapps.me" required>
+                <label class="form-label">Zalo Bot Token hiện tại: <code id="sec-zalo-token-masked" style="color:var(--blue-600);"></code></label>
+                <div style="display:flex;gap:8px;">
+                  <input type="password" id="sec-zalo-token" name="zalo_bot_token_input" autocomplete="new-password" class="form-control" placeholder="Dán Zalo Bot Token mới vào đây (Để trống nếu chỉ giữ Token cũ)">
+                  <button type="button" id="btn-toggle-zalo-token" class="btn btn-outline btn-sm" style="white-space:nowrap;" title="Hiện / Ẩn Token">👁️ Hiện</button>
+                </div>
+                <small style="color:var(--slate-500);">Hệ thống tự kiểm tra Token hợp lệ với máy chủ Zalo trước khi lưu — nhập sai sẽ báo lỗi ngay và không làm mất Token cũ.</small>
               </div>
               <div class="form-group">
-                <label class="form-label">Zalo Bot Token hiện tại: <code id="sec-zalo-token-masked" style="color:var(--blue-600);"></code></label>
-                <input type="password" id="sec-zalo-token" class="form-control" placeholder="Nhập Bot Token mới nếu muốn thay đổi (Để trống nếu giữ nguyên)">
+                <label class="form-label">Zalo Bot API Base URL *</label>
+                <input type="text" id="sec-zalo-url" name="zalo_bot_api_url_input" autocomplete="off" class="form-control" value="https://bot-api.zapps.me" required>
+                <small style="color:var(--slate-500);">Mặc định chuẩn: <code>https://bot-api.zapps.me</code></small>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary">🔐 Cập nhật Cấu hình Bảo mật Zalo Bot</button>
+
+            <div class="form-group" style="margin-top:6px;">
+              <label class="form-label">Đường dẫn Google Apps Script Web App (/exec) dùng để đăng ký Webhook</label>
+              <input type="text" id="sec-zalo-exec-url" name="zalo_exec_url_input" autocomplete="off" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+              <small style="color:var(--slate-500);">Hệ thống tự điền sẵn đường dẫn đang kết nối hiện tại — bạn không cần sửa nếu không đổi bản triển khai GAS.</small>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin:10px 0 14px;padding:10px 12px;background:var(--slate-100);border-radius:8px;">
+              <input type="checkbox" id="chk-auto-register-webhook" checked>
+              <span>✅ Tự động đăng ký Webhook nhận tin tức thì ngay khi lưu (thành viên nhắn bất kỳ tin nào cho Bot sẽ nhận Chat ID sau 2–3 giây)</span>
+            </label>
+
+            <button type="submit" id="btn-save-zalo-secret" class="btn btn-primary">🔐 Lưu Token & Kích hoạt Zalo Bot</button>
           </form>
 
           <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--slate-200);">
             <div style="font-weight:700;color:var(--navy-800);margin-bottom:8px;">
-              🔍 Công cụ Tự động Dò tìm Chat ID & Gửi tin nhắn Kiểm thử (Test Bot)
+              🔍 Dò Chat ID vừa nhắn cho Bot & Gắn nhanh cho Cán bộ (Không cần copy-paste)
             </div>
             <p style="font-size:13px;color:var(--slate-700);margin-bottom:12px;">
-              Hướng dẫn: Bảo cán bộ nhắn 1 tin bất kỳ vào Zalo Bot trên điện thoại, sau đó bấm nút <strong>"Dò Chat ID vừa nhắn cho Bot"</strong> bên dưới để lấy đúng mã <code>chat_id</code>.
+              Thành viên chỉ cần mở Zalo nhắn <strong>bất kỳ tin nhắn nào</strong> (VD: <code>chào</code> hoặc <code>ID</code>) vào Bot — Bot sẽ tự gửi ngay mã Chat ID cho họ, đồng thời hiện tên tại đây để Quản trị viên bấm <strong>Gắn ngay</strong> chỉ với 1 chạm.
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-              <button type="button" class="btn btn-outline" id="btn-detect-zalo-chats">📡 Dò Chat ID vừa nhắn cho Bot (getUpdates)</button>
+              <button type="button" class="btn btn-outline" id="btn-detect-zalo-chats">📡 Dò Chat ID vừa nhắn cho Bot</button>
               <input type="text" id="test-bot-chatid" class="form-control" style="max-width:260px;" placeholder="Nhập Chat ID để gửi thử...">
               <button type="button" class="btn btn-primary" id="btn-send-test-bot">🚀 Gửi Tin nhắn Kiểm thử (Test Bot)</button>
             </div>
@@ -272,9 +304,9 @@
     </div>
   </div>
 
-  <script src="../assets/js/api.js?v=20261209"></script>
+  <script src="../assets/js/api.js?v=20261210"></script>
   <script src="../assets/js/app.js?v=20261209"></script>
-  <script src="../assets/js/settings.js?v=20261209"></script>
+  <script src="../assets/js/settings.js?v=20261210"></script>
   <script>
     window.isAutoBackupEnabled = true;
 
@@ -439,6 +471,7 @@
           DISABLED_NOTIFY_TYPES: JSON.stringify(disabledTypes),
           ENABLE_ZALO_BOT: String(document.getElementById('set-enable-zalo').checked),
           ENABLE_EMAIL_FALLBACK: String(document.getElementById('set-enable-fallback').checked),
+          ALLOW_MANAGER_USER_MGMT: String(Boolean(document.getElementById('set-allow-mgr-users') && document.getElementById('set-allow-mgr-users').checked)),
           ENABLE_CALENDAR_SYNC: String(document.getElementById('set-enable-calendar').checked)
         };
 
@@ -446,42 +479,142 @@
         App.toast(res.message, res.success ? 'success' : 'error');
       });
 
-      // Lưu Tab 2: Cấu hình bảo mật Zalo Bot
+      // Hiện / Ẩn Zalo Bot Token khi nhập
+      const btnToggleTok = document.getElementById('btn-toggle-zalo-token');
+      if (btnToggleTok) {
+        btnToggleTok.addEventListener('click', () => {
+          const inp = document.getElementById('sec-zalo-token');
+          const showing = inp.type === 'text';
+          inp.type = showing ? 'password' : 'text';
+          btnToggleTok.textContent = showing ? '👁️ Hiện' : '🙈 Ẩn';
+        });
+      }
+
+      // Lưu Tab 2: Cấu hình bảo mật Zalo Bot (Tự kiểm tra getMe & Đăng ký Webhook 1 chạm)
       document.getElementById('form-secret-settings').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const res = await ApiClient.call('settings.saveSecrets', {
-          zaloBotApiUrl: document.getElementById('sec-zalo-url').value.trim(),
-          zaloBotToken: document.getElementById('sec-zalo-token').value.trim()
-        });
-        App.toast(res.message, res.success ? 'success' : 'error');
-        if (res.success) {
-          document.getElementById('sec-zalo-token').value = '';
-          SettingsController.loadAllSettings();
+        const btn = document.getElementById('btn-save-zalo-secret');
+        btn.disabled = true;
+        btn.textContent = 'Đang kiểm tra Token & kích hoạt...';
+        try {
+          const execUrlVal = (document.getElementById('sec-zalo-exec-url').value || '').trim() || ApiClient.getActiveExecUrl();
+          const res = await ApiClient.call('settings.saveSecrets', {
+            zaloBotApiUrl: document.getElementById('sec-zalo-url').value.trim(),
+            zaloBotToken: document.getElementById('sec-zalo-token').value.replace(/\s+/g, '').trim(),
+            webAppExecUrl: execUrlVal,
+            autoRegisterWebhook: document.getElementById('chk-auto-register-webhook').checked
+          });
+          App.toast(res.message, res.success ? 'success' : 'error');
+          if (res.success) {
+            document.getElementById('sec-zalo-token').value = '';
+            document.getElementById('sec-zalo-token').type = 'password';
+            if (btnToggleTok) btnToggleTok.textContent = '👁️ Hiện';
+            await SettingsController.loadAllSettings();
+          }
+        } catch (err) {
+          App.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔐 Lưu Token & Kích hoạt Zalo Bot';
         }
       });
 
-      // Tự động dò Chat ID từ Zalo Bot
+      // Nút kích hoạt lại Webhook 1 chạm (không cần nhập lại Token)
+      document.getElementById('btn-register-zalo-webhook').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-register-zalo-webhook');
+        btn.disabled = true;
+        btn.textContent = 'Đang đăng ký Webhook...';
+        try {
+          const execUrlVal = (document.getElementById('sec-zalo-exec-url').value || '').trim() || ApiClient.getActiveExecUrl();
+          const res = await ApiClient.call('settings.registerZaloWebhook', { webAppExecUrl: execUrlVal });
+          App.toast(res.message, res.success ? 'success' : 'error');
+          await SettingsController.loadAllSettings();
+        } catch (err) {
+          App.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔄 Kích hoạt lại Webhook 1 chạm';
+        }
+      });
+
+      // Lưu cache danh sách cán bộ để gắn nhanh Chat ID ngay trên màn hình Dò Chat ID
+      window._cachedActiveUsers = [];
+      window.quickBindDetectedChat = async function(chatId, selectId) {
+        const sel = document.getElementById(selectId);
+        const targetUserId = sel ? sel.value : '';
+        if (!targetUserId) {
+          App.toast('Vui lòng chọn cán bộ cần gắn Chat ID trước.', 'error');
+          return;
+        }
+        const res = await ApiClient.call('zalo.linkDirectChatId', {
+          targetType: 'USER',
+          targetId: targetUserId,
+          chatId: chatId
+        });
+        App.toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          document.getElementById('btn-detect-zalo-chats').click();
+        }
+      };
+
+      window.copyDetectedChatId = async function(chatId) {
+        try {
+          await navigator.clipboard.writeText(chatId);
+          App.toast('Đã sao chép Chat ID: ' + chatId, 'success');
+        } catch (e) {
+          document.getElementById('test-bot-chatid').value = chatId;
+          App.toast('Đã điền Chat ID vào ô kiểm thử.', 'success');
+        }
+      };
+
+      // Tự động dò Chat ID từ Zalo Bot + cho phép gắn trực tiếp cho Cán bộ trong 1 chạm
       document.getElementById('btn-detect-zalo-chats').addEventListener('click', async () => {
-        const res = await ApiClient.call('settings.detectZaloChats', {});
+        const [res, usersRes] = await Promise.all([
+          ApiClient.call('settings.detectZaloChats', {}),
+          window._cachedActiveUsers.length
+            ? Promise.resolve({ success: true, data: { users: window._cachedActiveUsers } })
+            : ApiClient.call('users.list', {})
+        ]);
         if (!res.success) {
           App.toast(res.message, 'error');
           return;
         }
+        if (usersRes && usersRes.success && usersRes.data && Array.isArray(usersRes.data.users)) {
+          window._cachedActiveUsers = usersRes.data.users.filter(u => String(u.Status || '').toUpperCase() === 'ACTIVE');
+        }
         const chats = res.data.detectedChats || [];
         const box = document.getElementById('detected-chats-box');
         if (chats.length === 0) {
-          box.innerHTML = '<div style="padding:10px;background:#fef3c7;color:#92400e;border-radius:6px;">Chưa tìm thấy tin nhắn mới nào trên Bot. Hãy mở Zalo nhắn 1 tin bất kỳ vào Bot rồi bấm lại nút này.</div>';
+          box.innerHTML = '<div style="padding:10px;background:#fef3c7;color:#92400e;border-radius:6px;">Chưa tìm thấy tin nhắn mới nào trên Bot. Hãy bảo thành viên mở Zalo nhắn bất kỳ tin nào (VD: "chào" hoặc "ID") vào Bot rồi bấm lại nút này.</div>';
           return;
         }
-        box.innerHTML = chats.map(c => `
-          <div style="padding:10px 14px;background:var(--slate-100);border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <strong>${App.escapeHtml(c.senderName)}</strong> — Chat ID: <code style="color:var(--blue-600);font-weight:700;">${App.escapeHtml(c.chatId)}</code>
-              <div style="font-size:12px;color:var(--slate-500);">Tin nhắn gần nhất: "${App.escapeHtml(c.lastMessage)}"</div>
+        const userOptionsHtml = '<option value="">-- Chọn cán bộ để gắn --</option>' + window._cachedActiveUsers.map(u => {
+          const mark = u.Zalo_Chat_ID ? '✓ ' : '';
+          return `<option value="${App.escapeHtml(u.User_ID)}">${mark}${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.User_ID)})</option>`;
+        }).join('');
+
+        box.innerHTML = chats.map((c, idx) => {
+          const selId = 'sel-bind-chat-' + idx;
+          const safeCid = App.escapeHtml(c.chatId);
+          const linkedBadge = c.linkedUser
+            ? `<span class="status-badge status-ACTIVE" style="margin-left:6px;">✅ Đã gắn: ${App.escapeHtml(c.linkedUser.fullName)} (${App.escapeHtml(c.linkedUser.userId)})</span>`
+            : `<span class="status-badge status-LOCKED" style="margin-left:6px;">🟡 Chưa gắn tài khoản</span>`;
+          return `
+            <div style="padding:12px 14px;background:var(--slate-100);border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div><strong>${App.escapeHtml(c.senderName)}</strong> ${linkedBadge}</div>
+                <div style="margin-top:4px;">Chat ID: <code style="color:var(--blue-600);font-weight:700;">${safeCid}</code></div>
+                <div style="font-size:12px;color:var(--slate-500);margin-top:2px;">Tin nhắn gần nhất: "${App.escapeHtml(c.lastMessage || '')}"</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <select id="${selId}" class="form-control" style="max-width:220px;padding:6px 8px;font-size:12.5px;">${userOptionsHtml}</select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="quickBindDetectedChat('${safeCid}', '${selId}')">🔗 Gắn ngay</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="copyDetectedChatId('${safeCid}')">📋 Copy</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('test-bot-chatid').value='${safeCid}'">🚀 Test</button>
+              </div>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('test-bot-chatid').value='${App.escapeHtml(c.chatId)}'">Chọn để Test</button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       });
 
       // Gửi tin kiểm thử Zalo Bot

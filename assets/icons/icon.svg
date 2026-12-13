@@ -1,16 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f2942"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+    <linearGradient id="bgA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B2240"/>
+      <stop offset="52%" stop-color="#133B73"/>
+      <stop offset="100%" stop-color="#1D5BD6"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#22c55e"/>
+    <linearGradient id="rimA" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0B2240" stop-opacity="0.25"/>
     </linearGradient>
+    <linearGradient id="bubbleA" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EAF2FF"/>
+    </linearGradient>
+    <linearGradient id="barA" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="arrowA" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16A34A"/>
+      <stop offset="48%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#FACC15"/>
+    </linearGradient>
+    <radialGradient id="dotGlowA" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="70%" stop-color="#16A34A"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </radialGradient>
+    <filter id="shA" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#041124" flood-opacity="0.38"/>
+    </filter>
+    <filter id="shArrowA" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#062040" flood-opacity="0.32"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="76" y="76" width="360" height="360" rx="72" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" stroke-width="6"/>
-  <path d="M156 268l66 66 138-148" fill="none" stroke="url(#accent)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="256" y="408" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="4">KPI</text>
+
+  <!-- Nền Squircle xanh hoàng gia -->
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#bgA)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="url(#rimA)" stroke-width="5"/>
+
+  <!-- Ánh sáng tinh tế phía trên -->
+  <path d="M132 26 H380 C438 26 486 74 486 132 V170 C360 128 160 128 26 170 V132 C26 74 74 26 132 26 Z" fill="#FFFFFF" opacity="0.06"/>
+
+  <!-- Bong bóng Trợ lý Zalo Bot (Dấu ấn đặc trưng số 1 của phần mềm) -->
+  <g filter="url(#shA)">
+    <path d="M150 118 H346 C386 118 418 150 418 190 V298 C418 338 386 370 346 370 H202 L124 416 C115 421 104 414 107 404 L122 356 C98 342 86 320 86 294 V190 C86 150 118 118 150 118 Z" fill="url(#bubbleA)"/>
+  </g>
+
+  <!-- 3 Cột biểu đồ KPI tăng trưởng bên trong bong bóng Bot -->
+  <rect x="148" y="266" width="46" height="68" rx="12" fill="url(#barA)" opacity="0.88"/>
+  <rect x="218" y="220" width="46" height="114" rx="12" fill="url(#barA)" opacity="0.94"/>
+  <rect x="288" y="166" width="46" height="168" rx="12" fill="url(#barA)"/>
+
+  <!-- Mũi tên Dấu Tích Hoàn Thành & Tăng Trưởng KPI xuyên vượt khung (Xanh ngọc -> Vàng kim) -->
+  <g filter="url(#shArrowA)">
+    <path d="M132 252 L192 310 L388 128" fill="none" stroke="url(#arrowA)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M332 122 L404 114 L394 186 Z" fill="#FACC15" stroke="#FACC15" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Chấm trạng thái "Bot Online 24/7" phát sáng xanh ngọc lục bảo -->
+  <circle cx="404" cy="364" r="34" fill="#0D2B54"/>
+  <circle cx="404" cy="364" r="24" fill="url(#dotGlowA)"/>
+  <circle cx="396" cy="356" r="6" fill="#FFFFFF" opacity="0.65"/>
 </svg>

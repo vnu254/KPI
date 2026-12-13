@@ -577,19 +577,65 @@ button, a, input, select, textarea {
   width: 100%;
   max-height: 90dvh;
   overflow-y: auto;
-  padding: 22px;
+  padding: 22px 22px 0 22px;
   box-shadow: var(--shadow-md);
   -webkit-overflow-scrolling: touch;
 }
 
+.modal-box > :last-child:not(form) {
+  padding-bottom: 22px;
+}
+
+.modal-box .modal-sticky-footer,
+.modal-box form > div:last-child:has(button[type="submit"]) {
+  position: sticky;
+  bottom: 0;
+  background: var(--white);
+  padding: 12px 0 18px 0;
+  margin-top: 14px !important;
+  border-top: 1px solid var(--slate-200);
+  z-index: 5;
+}
+
+html[data-theme="dark"] .modal-box .modal-sticky-footer,
+html[data-theme="dark"] .modal-box form > div:last-child:has(button[type="submit"]) {
+  background: var(--white);
+  border-top-color: var(--slate-200);
+}
+
+/* Tối ưu bảng dữ liệu cho màn hình Laptop 1280x800 không bị tràn ngang */
+@media (min-width: 961px) and (max-width: 1440px) {
+  .data-table {
+    font-size: 12.5px;
+    table-layout: auto;
+    width: 100%;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 8px 8px;
+    vertical-align: top;
+    word-break: break-word;
+  }
+  .data-table th {
+    white-space: normal;
+    line-height: 1.3;
+    font-size: 11.5px;
+  }
+  .data-table td:last-child,
+  .data-table th:last-child {
+    white-space: nowrap;
+  }
+}
+
 .toast-container {
   position: fixed;
-  top: calc(16px + env(safe-area-inset-top, 0px));
+  top: calc(74px + env(safe-area-inset-top, 0px));
   right: 18px;
   z-index: 9999;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  pointer-events: none;
 }
 
 .toast {
@@ -601,6 +647,7 @@ button, a, input, select, textarea {
   box-shadow: var(--shadow-md);
   min-width: 260px;
   max-width: 380px;
+  pointer-events: auto;
 }
 .toast.success { border-left: 5px solid #22c55e; }
 .toast.error { border-left: 5px solid #ef4444; }

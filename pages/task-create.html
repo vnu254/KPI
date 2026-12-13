@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Tạo Công việc & Thiết lập Nhiệm vụ Định kỳ</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261210">
 </head>
 <body class="ui-create">
   <div class="app-layout">
@@ -107,6 +107,7 @@
                   <select id="t-primary-assignee" class="form-control"></select>
                 </div>
               </div>
+              <div id="assignee-advisory" style="display:none;margin:-4px 0 12px 0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.5;"></div>
               <div class="form-group" id="box-cooperators">
                 <label class="form-label">Cán bộ phối hợp thực hiện (Giữ phím Ctrl hoặc chạm để chọn nhiều người)</label>
                 <select id="t-cooperators" class="form-control" multiple style="height: 105px;"></select>
@@ -216,14 +217,14 @@
                 <input type="time" id="t-due-time" class="form-control" value="17:00" required>
               </div>
               <div class="form-group">
-                <label class="form-label">Mốc nhắc trước hạn qua Zalo Bot (phút)</label>
+                <label class="form-label">Mốc nhắc qua Zalo Bot (số phút trước hạn, 0 là đúng giờ)</label>
                 <input type="text" id="t-remind-mins" class="form-control" value="1440, 120, 30">
               </div>
             </div>
 
-            <!-- ĐÍNH KÈM TÀI LIỆU LÊN GOOGLE DRIVE -->
+            <!-- ĐÍNH KÈM TÀI LIỆU LƯU CỤC BỘ -->
             <div class="form-group" id="box-upload-files">
-              <label class="form-label">Đính kèm Tài liệu / Văn bản giao việc (Lưu trữ trên Google Drive)</label>
+              <label class="form-label">Đính kèm Tài liệu / Văn bản giao việc (Lưu trữ cục bộ trên máy chủ)</label>
               <input type="file" id="t-files" class="form-control" multiple>
               <div id="existing-attachments" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
             </div>
@@ -260,9 +261,31 @@
       sel.innerHTML = html;
     }
 
+    let currentUserRole = 'USER';
+
     function toggleAssignmentSection() {
       const cat = document.getElementById('t-category').value;
-      document.getElementById('box-assignment').style.display = (cat === 'PERSONAL') ? 'none' : 'block';
+      const box = document.getElementById('box-assignment');
+      const grpWrap = document.getElementById('t-group').closest('.form-group');
+      const primaryWrap = document.getElementById('t-primary-assignee').closest('.form-group');
+      const approvalWrap = document.getElementById('t-require-approval').closest('.form-group');
+      const coopWrap = document.getElementById('box-cooperators');
+
+      if (currentUserRole === 'USER') {
+        // Cán bộ (USER): luôn hiển thị khung chọn thành viên cùng bộ phận hợp tác; ẩn/khóa phần giao người chủ trì khác
+        box.style.display = 'block';
+        if (grpWrap) grpWrap.style.display = 'none';
+        if (primaryWrap) primaryWrap.style.display = 'none';
+        if (approvalWrap) approvalWrap.style.display = 'none';
+        if (coopWrap) coopWrap.style.display = 'block';
+        return;
+      }
+
+      if (grpWrap) grpWrap.style.display = '';
+      if (primaryWrap) primaryWrap.style.display = '';
+      if (approvalWrap) approvalWrap.style.display = '';
+      if (coopWrap) coopWrap.style.display = 'block';
+      box.style.display = (cat === 'PERSONAL') ? 'none' : 'block';
     }
 
     function toggleRecurringSection() {
@@ -296,8 +319,16 @@
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
-      const user = await App.initProtectedPage('tasks', 'Tạo Công việc & Thiết lập Định kỳ');
+      const initParams = new URLSearchParams(window.location.search);
+      editingTaskId = (initParams.get('id') || '').trim();
+      const pageTitle = editingTaskId
+        ? ('Chỉnh sửa Công việc: ' + editingTaskId)
+        : 'Tạo Công việc & Thiết lập Định kỳ';
+      if (editingTaskId) document.title = pageTitle + ' - Hệ thống Quản lý Công việc';
+
+      const user = await App.initProtectedPage('tasks', pageTitle);
       if (!user) return;
+      currentUserRole = user.Role || 'USER';
 
       populateDaysOfMonthSelect();
       const today = new Date().toISOString().slice(0, 10);
@@ -314,24 +345,75 @@
           `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Code)} - ${App.escapeHtml(g.Group_Name)}</option>`
         ).join('');
 
-        const userOpts = users.map(u =>
+        const primaryUsers = users.filter(u => {
+          if (user.Role === 'SUPER_ADMIN') return true;
+          if (user.Role === 'MANAGER') {
+            return String(u.User_ID) === String(user.User_ID) || String(u.Role || '').toUpperCase() === 'USER';
+          }
+          return String(u.User_ID) === String(user.User_ID);
+        });
+        const coopUsers = users.filter(u => {
+          if (String(u.User_ID) === String(user.User_ID)) return false;
+          if (user.Role === 'SUPER_ADMIN') return true;
+          if (user.Role === 'MANAGER') return String(u.Role || '').toUpperCase() === 'USER';
+          return String(u.Role || '').toUpperCase() !== 'SUPER_ADMIN';
+        });
+        document.getElementById('t-primary-assignee').innerHTML = primaryUsers.map(u =>
           `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.Position || u.Role)})</option>`
         ).join('');
-        document.getElementById('t-primary-assignee').innerHTML = userOpts;
-        document.getElementById('t-cooperators').innerHTML = userOpts;
+        document.getElementById('t-cooperators').innerHTML = coopUsers.length
+          ? coopUsers.map(u => `<option value="${App.escapeHtml(u.User_ID)}">${App.escapeHtml(u.Full_Name)} (${App.escapeHtml(u.Position || u.Role)})</option>`).join('')
+          : '<option value="" disabled>Chưa có thành viên khác trong cùng bộ phận</option>';
+        if (user.Role === 'USER') {
+          document.getElementById('t-primary-assignee').value = user.User_ID;
+          if (user.Group_ID) document.getElementById('t-group').value = user.Group_ID;
+        }
+
+        // Tải danh sách vắng mặt để cảnh báo tức thì khi chọn người thực hiện
+        let activeAbsences = [];
+        try {
+          const absRes = await ApiClient.call('absences.list', {});
+          if (absRes.success) activeAbsences = absRes.data.absences || [];
+        } catch (e) {}
+        const assigneeEl = document.getElementById('t-primary-assignee');
+        const dueEl = document.getElementById('t-due-date');
+        const checkAssigneeAbsence = () => {
+          let warnEl = document.getElementById('assignee-absence-warn');
+          if (!warnEl) {
+            warnEl = document.createElement('div');
+            warnEl.id = 'assignee-absence-warn';
+            warnEl.style.cssText = 'display:none;margin-top:6px;padding:8px 10px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;color:#92400e;font-size:12.5px;font-weight:600;';
+            assigneeEl.parentElement.appendChild(warnEl);
+          }
+          const uid = assigneeEl.value;
+          const d = dueEl.value || today;
+          const hit = activeAbsences.find(a => a.userId === uid && a.fromDate <= d && d <= a.toDate);
+          if (hit) {
+            warnEl.textContent = `⚠️ Lưu ý: Cán bộ này đang báo vắng (${hit.fromDate} → ${hit.toDate}): ${hit.reason}. Bạn vẫn có thể giao hoặc cân nhắc chọn người thay thế.`;
+            warnEl.style.display = 'block';
+          } else {
+            warnEl.style.display = 'none';
+          }
+        };
+        assigneeEl.addEventListener('change', checkAssigneeAbsence);
+        dueEl.addEventListener('change', checkAssigneeAbsence);
+        checkAssigneeAbsence();
       }
 
       // 2. Thiết lập giao diện mặc định
       if (user.Role === 'USER') {
         document.getElementById('opt-assigned').disabled = true;
-        document.getElementById('opt-group').disabled = true;
+        document.getElementById('opt-group').disabled = false;
         document.getElementById('t-category').value = 'PERSONAL';
+        document.getElementById('t-require-approval').checked = false;
+        const coopLabel = document.querySelector('#box-cooperators .form-label');
+        if (coopLabel) coopLabel.textContent = 'Thêm thành viên cùng bộ phận hợp tác thực hiện (Tùy chọn — giữ Ctrl hoặc chạm để chọn nhiều người)';
       } else {
         document.getElementById('t-category').value = 'ASSIGNED';
       }
 
       const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'recurring') {
+      if (!editingTaskId && params.get('mode') === 'recurring') {
         document.getElementById('t-nature').value = 'PERIODIC';
       }
 
@@ -343,66 +425,7 @@
       document.getElementById('t-nature').addEventListener('change', toggleRecurringSection);
       document.getElementById('rec-freq').addEventListener('change', toggleFrequencySubFields);
 
-      // 3. NẾU LÀ CHẾ ĐỘ SỬA: Điền dữ liệu nhiệm vụ SAU KHI dropdown đã có danh sách cán bộ
-      editingTaskId = params.get('id') || '';
-      if (editingTaskId) {
-        document.getElementById('form-heading').textContent = 'Chỉnh sửa Công việc: ' + editingTaskId;
-        const detailRes = await ApiClient.call('tasks.detail', { taskId: editingTaskId });
-        
-        if (detailRes.success && detailRes.data && detailRes.data.task) {
-          const t = detailRes.data.task;
-          const members = detailRes.data.members || [];
-          
-          // Điền các trường văn bản và thời gian
-          document.getElementById('t-category').value = t.Task_Category || 'ASSIGNED';
-          toggleAssignmentSection();
-          
-          document.getElementById('t-nature').value = t.Task_Nature || 'REGULAR';
-          toggleRecurringSection();
-          
-          document.getElementById('t-priority').value = t.Priority || 'MEDIUM';
-          document.getElementById('t-title').value = t.Title || '';
-          document.getElementById('t-desc').value = t.Description || '';
-          document.getElementById('t-group').value = t.Group_ID || '';
-          
-          // Điền người chủ trì (chỉ chạy mượt khi dropdown đã được tải ở Bước 1)
-          if (t.Primary_Assignee_ID) {
-            document.getElementById('t-primary-assignee').value = t.Primary_Assignee_ID;
-          }
-          
-          document.getElementById('t-require-approval').checked = Boolean(t.Require_Approval);
-          
-          if (t.Start_Date) document.getElementById('t-start-date').value = t.Start_Date;
-          if (t.Due_Date) document.getElementById('t-due-date').value = t.Due_Date;
-          if (t.Due_Time) document.getElementById('t-due-time').value = t.Due_Time;
-          
-          const remindArr = t.Remind_Before_Mins || [1440, 120, 30];
-          document.getElementById('t-remind-mins').value = remindArr.join(', ');
-          document.getElementById('t-notes').value = t.Notes || '';
-document.getElementById('t-submit-level').value = t.Submit_Level || '';
-          document.getElementById('t-complexity').value = t.Complexity_Scope || '';
-          document.getElementById('t-product').value = t.Product_Name || '';
-          document.getElementById('t-plan-qty').value = (t.Plan_Quantity !== '' && t.Plan_Quantity !== undefined) ? t.Plan_Quantity : 1;
-          document.getElementById('t-progress-text').value = t.Progress_Plan_Text || '';
-          document.getElementById('t-base-score').value = t.Task_Base_Score || 0;
-          document.getElementById('t-coeff').value = (t.Conversion_Coeff !== '' && t.Conversion_Coeff !== undefined) ? t.Conversion_Coeff : 1;
-
-          // Đánh dấu người phối hợp (Multiple Select)
-          const coopIds = members.filter(m => m.Member_Role === 'COOPERATOR').map(m => m.User_ID);
-          const coopSelect = document.getElementById('t-cooperators');
-          Array.from(coopSelect.options).forEach(opt => {
-            opt.selected = coopIds.includes(opt.value);
-          });
-
-          // Hiển thị tệp đính kèm
-          savedAttachments = Array.isArray(t.Attachments) ? t.Attachments : [];
-          renderSavedAttachments();
-        } else {
-          App.toast('Lỗi tải dữ liệu nhiệm vụ: ' + (detailRes.message || 'Không xác định'), 'error');
-        }
-      }
-
-      // Xử lý gửi biểu mẫu
+      // 3. ĐĂNG KÝ SUBMIT TRƯỚC KHI NẠP DỮ LIỆU SỬA (đảm bảo KHÔNG BAO GIỜ bị reload form thành trang Tạo mới!)
       document.getElementById('form-task').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-save-task');
@@ -410,11 +433,11 @@ document.getElementById('t-submit-level').value = t.Submit_Level || '';
         btn.textContent = 'Đang xử lý...';
 
         try {
-          const selectedCoops = Array.from(document.getElementById('t-cooperators').selectedOptions).map(o => o.value);
+          const selectedCoops = Array.from(document.getElementById('t-cooperators').selectedOptions).map(o => o.value).filter(Boolean);
           const remindMins = document.getElementById('t-remind-mins').value
             .split(',')
             .map(x => parseInt(x.trim(), 10))
-            .filter(x => !isNaN(x) && x > 0);
+            .filter(x => !isNaN(x) && x >= 0);
 
           const nature = document.getElementById('t-nature').value;
 
@@ -478,7 +501,7 @@ document.getElementById('t-submit-level').value = t.Submit_Level || '';
             remindBeforeMins: remindMins.length ? remindMins : [1440, 120, 30],
             attachments: savedAttachments,
             notes: document.getElementById('t-notes').value.trim(),
-submitLevel: document.getElementById('t-submit-level').value.trim(),
+            submitLevel: document.getElementById('t-submit-level').value.trim(),
             complexityScope: document.getElementById('t-complexity').value.trim(),
             productName: document.getElementById('t-product').value.trim(),
             planQuantity: Number(document.getElementById('t-plan-qty').value) || 1,
@@ -490,9 +513,9 @@ submitLevel: document.getElementById('t-submit-level').value.trim(),
           const action = editingTaskId ? 'tasks.update' : 'tasks.create';
           const res = await ApiClient.call(action, payload);
           if (res.success) {
-            App.toast(res.message);
+            App.toast(res.data && res.data.absenceWarning ? `${res.message} — ${res.data.absenceWarning}` : res.message);
             const targetId = editingTaskId || (res.data.task && res.data.task.Task_ID);
-            window.location.href = `./task-detail.html?id=${encodeURIComponent(targetId)}`;
+            setTimeout(() => { window.location.href = targetId ? `./task-detail.html?id=${encodeURIComponent(targetId)}` : './tasks.html'; }, res.data && res.data.absenceWarning ? 1500 : 100);
           } else {
             App.toast(res.message, 'error');
           }
@@ -500,9 +523,145 @@ submitLevel: document.getElementById('t-submit-level').value.trim(),
           App.toast(err.message, 'error');
         } finally {
           btn.disabled = false;
-          btn.textContent = '💾 Lưu Công việc & Kích hoạt';
+          btn.textContent = editingTaskId ? '💾 Lưu thay đổi Công việc' : '💾 Lưu Công việc & Kích hoạt';
         }
       });
+
+      // 4. NẾU LÀ CHẾ ĐỘ TẠO MỚI TỪ LỊCH: Điền sẵn ngày/giờ/tiêu đề truyền từ hộp thoại Thêm nhanh
+      if (!editingTaskId) {
+        const qp = new URLSearchParams(window.location.search);
+        const qDueDate = qp.get('dueDate');
+        const qDueTime = qp.get('dueTime');
+        const qTitle = qp.get('title');
+        const qDesc = qp.get('desc');
+        const qCat = qp.get('category');
+        const qPrio = qp.get('priority');
+        if (qDueDate) document.getElementById('t-due-date').value = qDueDate;
+        if (qDueTime) document.getElementById('t-due-time').value = qDueTime;
+        if (qTitle) document.getElementById('t-title').value = qTitle;
+        if (qDesc) document.getElementById('t-desc').value = qDesc;
+        if (qPrio) document.getElementById('t-priority').value = qPrio;
+        if (qCat && currentUserRole !== 'USER') {
+          document.getElementById('t-category').value = qCat;
+          toggleAssignmentSection();
+        }
+      }
+
+      // 4b. NẾU LÀ CHẾ ĐỘ SỬA: Điền dữ liệu nhiệm vụ SAU KHI dropdown đã có danh sách cán bộ
+      if (editingTaskId) {
+        document.getElementById('form-heading').textContent = '✏️ Chỉnh sửa Công việc: ' + editingTaskId;
+        const saveBtn = document.getElementById('btn-save-task');
+        if (saveBtn) saveBtn.textContent = '💾 Lưu thay đổi Công việc';
+        try {
+          const detailRes = await ApiClient.call('tasks.detail', { taskId: editingTaskId });
+          if (detailRes.success && detailRes.data && detailRes.data.task) {
+            const t = detailRes.data.task;
+            const members = detailRes.data.members || [];
+
+            document.getElementById('t-category').value = t.Task_Category || 'ASSIGNED';
+            toggleAssignmentSection();
+
+            document.getElementById('t-nature').value = t.Task_Nature || 'REGULAR';
+            toggleRecurringSection();
+
+            document.getElementById('t-priority').value = t.Priority || 'MEDIUM';
+            document.getElementById('t-title').value = t.Title || '';
+            document.getElementById('t-desc').value = t.Description || '';
+            document.getElementById('t-group').value = t.Group_ID || '';
+
+            if (t.Primary_Assignee_ID) {
+              document.getElementById('t-primary-assignee').value = t.Primary_Assignee_ID;
+            }
+
+            document.getElementById('t-require-approval').checked = Boolean(t.Require_Approval);
+
+            if (t.Start_Date) document.getElementById('t-start-date').value = t.Start_Date;
+            if (t.Due_Date) document.getElementById('t-due-date').value = t.Due_Date;
+            if (t.Due_Time) document.getElementById('t-due-time').value = t.Due_Time;
+
+            // Xử lý an toàn mốc nhắc dù server trả về Array (Remind_Before_List) hay chuỗi JSON (Remind_Before_Mins)
+            let remindArr = [1440, 120, 30];
+            if (Array.isArray(t.Remind_Before_List) && t.Remind_Before_List.length) {
+              remindArr = t.Remind_Before_List;
+            } else if (Array.isArray(t.Remind_Before_Mins) && t.Remind_Before_Mins.length) {
+              remindArr = t.Remind_Before_Mins;
+            } else if (typeof t.Remind_Before_Mins === 'string' && t.Remind_Before_Mins.trim()) {
+              try {
+                const parsedR = JSON.parse(t.Remind_Before_Mins);
+                if (Array.isArray(parsedR) && parsedR.length) remindArr = parsedR;
+              } catch (e) {
+                const nums = t.Remind_Before_Mins.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 0);
+                if (nums.length) remindArr = nums;
+              }
+            }
+            document.getElementById('t-remind-mins').value = remindArr.join(', ');
+            document.getElementById('t-notes').value = t.Notes || '';
+            document.getElementById('t-submit-level').value = t.Submit_Level || '';
+            document.getElementById('t-complexity').value = t.Complexity_Scope || '';
+            document.getElementById('t-product').value = t.Product_Name || '';
+            document.getElementById('t-plan-qty').value = (t.Plan_Quantity !== '' && t.Plan_Quantity !== undefined) ? t.Plan_Quantity : 1;
+            document.getElementById('t-progress-text').value = t.Progress_Plan_Text || '';
+            document.getElementById('t-base-score').value = t.Task_Base_Score || 0;
+            document.getElementById('t-coeff').value = (t.Conversion_Coeff !== '' && t.Conversion_Coeff !== undefined) ? t.Conversion_Coeff : 1;
+
+            // Đánh dấu người phối hợp (Multiple Select)
+            const coopIds = members.filter(m => m.Member_Role === 'COOPERATOR').map(m => m.User_ID);
+            const coopSelect = document.getElementById('t-cooperators');
+            Array.from(coopSelect.options).forEach(opt => {
+              opt.selected = coopIds.includes(opt.value);
+            });
+
+            // Hiển thị tệp đính kèm
+            savedAttachments = Array.isArray(t.Attachments) ? t.Attachments : [];
+            renderSavedAttachments();
+          } else {
+            App.toast('Lỗi tải dữ liệu nhiệm vụ: ' + (detailRes.message || 'Không xác định'), 'error');
+          }
+        } catch (loadErr) {
+          App.toast('Lỗi nạp thông tin sửa công việc: ' + loadErr.message, 'error');
+        }
+      }
+
+      // Cảnh báo quá tải / lịch công tác-nghỉ phép trực tiếp khi chọn người thực hiện
+      async function refreshAssigneeAdvisory() {
+        const box = document.getElementById('assignee-advisory');
+        if (!box) return;
+        const uid = document.getElementById('t-primary-assignee')?.value || '';
+        const dueDate = document.getElementById('t-due-date')?.value || '';
+        const cat = document.getElementById('t-category')?.value || '';
+        if (!uid || cat === 'PERSONAL' || currentUserRole === 'USER') {
+          box.style.display = 'none';
+          return;
+        }
+        try {
+          const r = await ApiClient.call('users.checkAvailability', { userId: uid, dueDate });
+          if (!r.success || !r.data) { box.style.display = 'none'; return; }
+          const { absence, load } = r.data;
+          const alerts = [];
+          if (absence) {
+            alerts.push(`🏖️ <strong>Đang có lịch ${App.escapeHtml(absence.reason || 'Công tác / Nghỉ phép')}</strong> (${App.escapeHtml(absence.fromDate)} → ${App.escapeHtml(absence.toDate)})`);
+          }
+          if (load && (load.Overdue > 0 || load.Active_Tasks >= 5 || load.Level === 'OVERLOAD')) {
+            alerts.push(`🔥 <strong>Tải công việc cao (${App.escapeHtml(load.Level_Label || 'Quá tải')}):</strong> đang mở <strong>${load.Active_Tasks}</strong> việc${load.Overdue ? `, <span style="color:#b91c1c;">quá hạn ${load.Overdue}</span>` : ''}${load.Due_Soon ? `, sắp hạn 48h: ${load.Due_Soon}` : ''}.`);
+          }
+          if (!alerts.length) {
+            box.style.display = 'none';
+            return;
+          }
+          const isHigh = Boolean(absence) || (load && (load.Overdue > 0 || load.Level === 'OVERLOAD'));
+          box.style.background = isHigh ? '#fef2f2' : '#fffbeb';
+          box.style.border = isHigh ? '1px solid #fecaca' : '1px solid #fde68a';
+          box.style.color = isHigh ? '#991b1b' : '#92400e';
+          box.innerHTML = `<div style="font-weight:700;margin-bottom:2px;">⚠️ Lưu ý phân công:</div>${alerts.map(a => `<div>• ${a}</div>`).join('')}`;
+          box.style.display = 'block';
+        } catch (e) {
+          box.style.display = 'none';
+        }
+      }
+      document.getElementById('t-primary-assignee')?.addEventListener('change', refreshAssigneeAdvisory);
+      document.getElementById('t-due-date')?.addEventListener('change', refreshAssigneeAdvisory);
+      document.getElementById('t-group')?.addEventListener('change', () => setTimeout(refreshAssigneeAdvisory, 60));
+      setTimeout(refreshAssigneeAdvisory, 120);
     });
   </script>
 </body>

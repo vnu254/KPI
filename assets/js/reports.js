@@ -12,10 +12,16 @@ const ReportUI = {
   },
 
   RANK_META: {
-    EXCELLENT: { label: 'Hoàn thành xuất sắc', bg: '#dcfce7', color: '#15803d' },
-    GOOD:      { label: 'Hoàn thành tốt',      bg: '#dbeafe', color: '#1d4ed8' },
-    AVERAGE:   { label: 'Hoàn thành',          bg: '#fef3c7', color: '#b45309' },
-    POOR:      { label: 'Chưa hoàn thành',     bg: '#fee2e2', color: '#b91c1c' }
+    EXCELLENT:  { label: 'Hoàn thành xuất sắc', bg: '#dcfce7', color: '#15803d' },
+    XUAT_SAC:   { label: 'Hoàn thành xuất sắc', bg: '#dcfce7', color: '#15803d' },
+    GOOD:       { label: 'Hoàn thành tốt',      bg: '#dbeafe', color: '#1d4ed8' },
+    TOT:        { label: 'Hoàn thành tốt',      bg: '#dbeafe', color: '#1d4ed8' },
+    KHA:        { label: 'Hoàn thành khá',      bg: '#e0f2fe', color: '#0369a1' },
+    AVERAGE:    { label: 'Hoàn thành',          bg: '#fef3c7', color: '#b45309' },
+    TRUNG_BINH: { label: 'Hoàn thành',          bg: '#fef3c7', color: '#b45309' },
+    DAT:        { label: 'Đạt yêu cầu',         bg: '#fef3c7', color: '#b45309' },
+    POOR:       { label: 'Chưa hoàn thành',     bg: '#fee2e2', color: '#b91c1c' },
+    KHONG_DAT:  { label: 'Chưa hoàn thành',     bg: '#fee2e2', color: '#b91c1c' }
   },
 
   renderReviewBadge(status) {

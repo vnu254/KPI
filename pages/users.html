@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="QLCV & KPI">
   <title>Quản lý Cán bộ & Đơn vị</title>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261209">
-  <link rel="stylesheet" href="../assets/css/interface.css?v=20261209">
+  <link rel="stylesheet" href="../assets/css/interface.css?v=20261210">
 </head>
 <body class="ui-users">
   <div class="app-layout">
@@ -61,6 +61,7 @@
                   <th>Tên Bộ phận / Đơn vị</th>
                   <th>Zalo Group Chat ID</th>
                   <th>Mô tả nhiệm vụ</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody id="tbody-groups"></tbody>
@@ -83,22 +84,32 @@
         <input type="hidden" id="u-id">
         <div class="form-grid">
           <div class="form-group">
+            <label class="form-label">Mã cán bộ (VD: CB001 — Admin có thể chỉnh sửa) *</label>
+            <input type="text" id="u-code" class="form-control" placeholder="VD: CB001" required>
+          </div>
+          <div class="form-group">
             <label class="form-label">Họ và tên *</label>
             <input type="text" id="u-fullname" class="form-control" required>
           </div>
+        </div>
+        <div class="form-grid">
           <div class="form-group">
             <label class="form-label">Email đăng nhập *</label>
             <input type="email" id="u-email" class="form-control" required>
           </div>
-        </div>
-        <div class="form-grid">
           <div class="form-group" id="group-pwd">
             <label class="form-label">Mật khẩu khởi tạo (Tối thiểu 6 ký tự) *</label>
             <input type="password" id="u-password" class="form-control" placeholder="Nhập mật khẩu mạnh..." minlength="6" autocomplete="new-password">
           </div>
+        </div>
+        <div class="form-grid">
           <div class="form-group">
             <label class="form-label">Chức vụ</label>
             <input type="text" id="u-position" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Số điện thoại</label>
+            <input type="text" id="u-phone" class="form-control">
           </div>
         </div>
         <div class="form-grid">
@@ -115,15 +126,14 @@
             <select id="u-group" class="form-control"></select>
           </div>
         </div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Số điện thoại</label>
-            <input type="text" id="u-phone" class="form-control">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Mã Zalo Chat ID (Nếu đã biết)</label>
-            <input type="text" id="u-zalo" class="form-control" placeholder="Tùy chọn">
-          </div>
+        <div class="form-group" id="group-managed" style="display:none;">
+          <label class="form-label">Bộ phận phụ trách thêm (cấp dưới mà Quản lý được giao việc, xem tiến độ — giữ Ctrl để chọn nhiều)</label>
+          <select id="u-managed" class="form-control" multiple style="height:96px;"></select>
+          <small style="color:var(--slate-500);">Mặc định Quản lý luôn phụ trách bộ phận mà mình trực thuộc.</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mã Zalo Chat ID (Nếu đã biết)</label>
+          <input type="text" id="u-zalo" class="form-control" placeholder="Tùy chọn">
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
           <button type="button" class="btn btn-outline" onclick="closeUserModal()">Hủy</button>
@@ -137,10 +147,11 @@
   <div class="modal-backdrop" id="modal-group">
     <div class="modal-box">
       <div class="card-header">
-        <div class="card-title">Thêm / Cập nhật Bộ phận - Đơn vị</div>
+        <div class="card-title" id="modal-group-title">Thêm Bộ phận / Đơn vị</div>
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-group').classList.remove('open')">✕</button>
       </div>
       <form id="form-group">
+        <input type="hidden" id="g-id">
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label">Ký hiệu viết tắt (VD: HCKT, TM)</label>
@@ -171,6 +182,13 @@
   <script>
     let allUsersList = [];
     let allGroupsList = [];
+    let allowManagerUserMgmt = false;
+
+    function canManageTargetUserRow(u) {
+      if (!App.currentUser) return false;
+      if (App.currentUser.Role === 'SUPER_ADMIN') return true;
+      return App.currentUser.Role === 'MANAGER' && allowManagerUserMgmt && u && u.Role === 'USER';
+    }
 
     function closeUserModal() {
       document.getElementById('modal-user').classList.remove('open');
@@ -187,6 +205,16 @@
       }
       allUsersList = res.data.users || [];
       allGroupsList = res.data.groups || [];
+      allowManagerUserMgmt = Boolean(res.data.allowManagerUserMgmt);
+      const isSuperAdmin = App.currentUser && App.currentUser.Role === 'SUPER_ADMIN';
+      const toolbar = document.getElementById('admin-toolbar');
+      const btnAddGrp = document.getElementById('btn-open-create-group');
+      if (toolbar) {
+        toolbar.style.display = (isSuperAdmin || (App.currentUser && App.currentUser.Role === 'MANAGER' && allowManagerUserMgmt)) ? '' : 'none';
+      }
+      if (btnAddGrp) {
+        btnAddGrp.style.display = isSuperAdmin ? '' : 'none';
+      }
       renderUsersTable();
       renderGroupsTable();
       populateGroupSelect();
@@ -194,10 +222,28 @@
 
     function populateGroupSelect() {
       const sel = document.getElementById('u-group');
-      sel.innerHTML = allGroupsList.map(g =>
+      const opts = allGroupsList.map(g =>
         `<option value="${App.escapeHtml(g.Group_ID)}">${App.escapeHtml(g.Group_Code)} - ${App.escapeHtml(g.Group_Name)}</option>`
       ).join('');
+      sel.innerHTML = opts;
+      const ms = document.getElementById('u-managed');
+      if (ms) ms.innerHTML = opts;
     }
+
+    function toggleManagedBox() {
+      const box = document.getElementById('group-managed');
+      if (box) box.style.display = document.getElementById('u-role').value === 'MANAGER' ? 'block' : 'none';
+    }
+
+    const ROLE_LABELS = {
+      SUPER_ADMIN: 'Quản trị viên',
+      MANAGER: 'Quản lý',
+      USER: 'Nhân viên'
+    };
+    const STATUS_LABELS = {
+      ACTIVE: 'Đang hoạt động',
+      LOCKED: 'Đã khóa'
+    };
 
     function renderUsersTable() {
       const isSuperAdmin = App.currentUser && App.currentUser.Role === 'SUPER_ADMIN';
@@ -212,11 +258,11 @@
           </td>
           <td data-label="Email">${App.escapeHtml(u.Email)}</td>
           <td data-label="Bộ phận / Đơn vị">${App.escapeHtml(u.Group_Name)}</td>
-          <td data-label="Nhóm quyền"><span class="role-badge role-${App.escapeHtml(u.Role)}">${App.escapeHtml(u.Role)}</span></td>
+          <td data-label="Nhóm quyền"><span class="role-badge role-${App.escapeHtml(u.Role)}">${App.escapeHtml(ROLE_LABELS[u.Role] || u.Role)}</span></td>
           <td data-label="Zalo Chat ID">${u.Zalo_Chat_ID ? `<code>${App.escapeHtml(u.Zalo_Chat_ID)}</code>` : '<span style="color:#94a3b8;">Chưa liên kết</span>'}</td>
-          <td data-label="Trạng thái"><span class="status-badge status-${App.escapeHtml(u.Status)}">${App.escapeHtml(u.Status)}</span></td>
+          <td data-label="Trạng thái"><span class="status-badge status-${App.escapeHtml(u.Status)}">${App.escapeHtml(STATUS_LABELS[u.Status] || u.Status)}</span></td>
           <td class="mobile-card-actions">
-            ${isSuperAdmin ? `
+            ${canManageTargetUserRow(u) ? `
               <button class="btn btn-outline btn-sm" onclick="openEditUser('${App.escapeHtml(u.User_ID)}')">Sửa</button>
               <button class="btn btn-outline btn-sm" onclick="toggleLock('${App.escapeHtml(u.User_ID)}')">${u.Status === 'ACTIVE' ? 'Khóa' : 'Mở'}</button>
               <button class="btn btn-outline btn-sm" onclick="resetUserPwd('${App.escapeHtml(u.User_ID)}')">Cấp lại MK</button>
@@ -227,6 +273,7 @@
     }
 
     function renderGroupsTable() {
+      const isSuperAdmin = App.currentUser && App.currentUser.Role === 'SUPER_ADMIN';
       const tbody = document.getElementById('tbody-groups');
       tbody.innerHTML = allGroupsList.map(g => `
         <tr>
@@ -235,20 +282,67 @@
           <td data-label="Tên Bộ phận / Đơn vị"><strong>${App.escapeHtml(g.Group_Name)}</strong></td>
           <td data-label="Zalo Group Chat ID">${g.Zalo_Group_Chat_ID ? `<code>${App.escapeHtml(g.Zalo_Group_Chat_ID)}</code>` : '---'}</td>
           <td data-label="Mô tả">${App.escapeHtml(g.Description || '')}</td>
+          <td class="mobile-card-actions" style="white-space:nowrap;">
+            ${isSuperAdmin ? `
+              <button class="btn btn-outline btn-sm" onclick="openEditGroup('${App.escapeHtml(g.Group_ID)}')">Sửa</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteGroupRow('${App.escapeHtml(g.Group_ID)}')">Xóa</button>
+            ` : '<span style="color:#94a3b8;">Chỉ xem</span>'}
+          </td>
         </tr>
       `).join('');
     }
+
+    function computeNextCbCode() {
+      let maxN = 0;
+      allUsersList.forEach(u => {
+        const m = String(u.User_ID || '').match(/^CB(\d+)$/i);
+        if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+      });
+      return 'CB' + String(maxN + 1).padStart(3, '0');
+    }
+
+    window.openEditGroup = function(groupId) {
+      const g = allGroupsList.find(x => x.Group_ID === groupId);
+      if (!g) return;
+      document.getElementById('modal-group-title').textContent = 'Chỉnh sửa Bộ phận / Đơn vị: ' + g.Group_Code;
+      document.getElementById('g-id').value = g.Group_ID;
+      document.getElementById('g-code').value = g.Group_Code || '';
+      document.getElementById('g-name').value = g.Group_Name || '';
+      document.getElementById('g-zalo').value = g.Zalo_Group_Chat_ID || '';
+      document.getElementById('g-desc').value = g.Description || '';
+      document.getElementById('modal-group').classList.add('open');
+    };
+
+    window.deleteGroupRow = async function(groupId) {
+      const g = allGroupsList.find(x => x.Group_ID === groupId);
+      const label = g ? `${g.Group_Code} - ${g.Group_Name}` : groupId;
+      const ok = await App.confirmModal(
+        `Xác nhận xóa bộ phận / đơn vị "${label}" khỏi hệ thống?`,
+        { title: 'Xóa Bộ phận / Đơn vị', confirmText: 'Xóa đơn vị', danger: true }
+      );
+      if (!ok) return;
+      const res = await ApiClient.call('groups.delete', { groupId });
+      App.toast(res.message, res.success ? 'success' : 'error');
+      if (res.success) loadUsersAndGroups();
+    };
 
     window.openEditUser = function(userId) {
       const u = allUsersList.find(x => x.User_ID === userId);
       if (!u) return;
       document.getElementById('modal-user-title').textContent = 'Chỉnh sửa Tài khoản: ' + u.User_ID;
       document.getElementById('u-id').value = u.User_ID;
+      document.getElementById('u-code').value = u.User_ID;
       document.getElementById('u-fullname').value = u.Full_Name;
       document.getElementById('u-email').value = u.Email;
       document.getElementById('u-position').value = u.Position || '';
-      document.getElementById('u-role').value = u.Role;
+      const roleSel = document.getElementById('u-role');
+      const isMgr = App.currentUser && App.currentUser.Role === 'MANAGER';
+      roleSel.value = isMgr ? 'USER' : u.Role;
+      roleSel.disabled = isMgr;
       document.getElementById('u-group').value = u.Group_ID;
+      const managedArr = String(u.Managed_Group_IDs || '').split(',').map(x => x.trim()).filter(Boolean);
+      Array.from(document.getElementById('u-managed').options).forEach(o => { o.selected = managedArr.includes(o.value) && o.value !== u.Group_ID; });
+      toggleManagedBox();
       document.getElementById('u-phone').value = u.Phone || '';
       document.getElementById('u-zalo').value = u.Zalo_Chat_ID || '';
       document.getElementById('u-password').required = false;
@@ -276,39 +370,55 @@
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await App.initProtectedPage('users', 'Quản lý Cán bộ, Tài khoản & Đơn vị');
       if (!user) return;
+      if (user.Role !== 'SUPER_ADMIN' && user.Role !== 'MANAGER') {
+        window.location.replace('../dashboard.html');
+        return;
+      }
 
       if (user.Role !== 'SUPER_ADMIN') {
         document.getElementById('admin-toolbar').style.display = 'none';
       }
 
       await loadUsersAndGroups();
+      document.getElementById('u-role').addEventListener('change', toggleManagedBox);
 
       document.getElementById('btn-open-create-user').addEventListener('click', () => {
         document.getElementById('form-user').reset();
         document.getElementById('u-id').value = '';
+        document.getElementById('u-code').value = computeNextCbCode();
         document.getElementById('u-password').value = '';
         document.getElementById('u-password').required = true;
         document.getElementById('modal-user-title').textContent = 'Tạo Tài khoản Cán bộ Mới';
+        const roleSel = document.getElementById('u-role');
+        const isMgr = App.currentUser && App.currentUser.Role === 'MANAGER';
+        roleSel.value = 'USER';
+        roleSel.disabled = isMgr;
+        toggleManagedBox();
         document.getElementById('group-pwd').style.display = 'block';
         document.getElementById('modal-user').classList.add('open');
       });
 
       document.getElementById('btn-open-create-group').addEventListener('click', () => {
         document.getElementById('form-group').reset();
+        document.getElementById('g-id').value = '';
+        document.getElementById('modal-group-title').textContent = 'Thêm Bộ phận / Đơn vị Mới';
         document.getElementById('modal-group').classList.add('open');
       });
 
       document.getElementById('form-user').addEventListener('submit', async (e) => {
         e.preventDefault();
         const userId = document.getElementById('u-id').value.trim();
+        const userCode = document.getElementById('u-code').value.trim().toUpperCase();
         const payload = {
           userId: userId,
+          userCode: userCode,
           fullName: document.getElementById('u-fullname').value.trim(),
           email: document.getElementById('u-email').value.trim(),
           password: document.getElementById('u-password').value,
           position: document.getElementById('u-position').value.trim(),
           role: document.getElementById('u-role').value,
           groupId: document.getElementById('u-group').value,
+          managedGroupIds: Array.from(document.getElementById('u-managed').selectedOptions).map(o => o.value),
           phone: document.getElementById('u-phone').value.trim(),
           zaloChatId: document.getElementById('u-zalo').value.trim()
         };
@@ -317,6 +427,10 @@
         const res = await ApiClient.call(action, payload);
         App.toast(res.message, res.success ? 'success' : 'error');
         if (res.success) {
+          if (userId && App.currentUser && App.currentUser.User_ID === userId && res.data && res.data.user) {
+            App.currentUser = Object.assign({}, App.currentUser, res.data.user);
+            try { localStorage.setItem('qlcv_user', JSON.stringify(App.currentUser)); } catch (err) {}
+          }
           closeUserModal();
           loadUsersAndGroups();
         }
@@ -325,6 +439,7 @@
       document.getElementById('form-group').addEventListener('submit', async (e) => {
         e.preventDefault();
         const res = await ApiClient.call('groups.save', {
+          groupId: document.getElementById('g-id').value.trim(),
           groupCode: document.getElementById('g-code').value.trim(),
           groupName: document.getElementById('g-name').value.trim(),
           zaloGroupChatId: document.getElementById('g-zalo').value.trim(),

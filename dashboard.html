@@ -37,6 +37,12 @@
                 🧭 Gợi ý Chỉ đạo
                 <span id="db-badge-directive-l1" style="display:none;background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:2px;">0</span>
               </a>
+              <button class="btn btn-outline btn-sm" id="btn-open-urgent-modal" onclick="DashboardController.openUrgentModal()" style="border-color:#dc2626;color:#b91c1c;">
+                🚨 Thông báo khẩn <span id="db-badge-urgent" style="display:none;background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:2px;">0</span>
+              </button>
+              <button class="btn btn-outline btn-sm" id="btn-open-tv-kiosk" onclick="DashboardController.openTvKiosk()" style="border-color:#0f2942;color:#0f2942;">
+                📺 Màn hình TV Giao ban
+              </button>
               <button class="btn btn-outline btn-sm" onclick="DashboardController.refreshDashboard()">🔄 Làm mới số liệu</button>
               <button class="btn btn-primary btn-sm" onclick="document.getElementById('modal-export-report').classList.add('open')">
                 📥 Xuất Báo cáo (Excel / PDF)
@@ -78,7 +84,7 @@
               <div class="stat-value" id="sa-overdue-tasks" style="color:var(--danger);">0</div>
             </a>
             <a class="stat-card stat-card-link" href="./pages/tasks.html?tab=recurring" style="border-left-color:#0369a1;">
-              <div class="stat-label">Chuỗi Định kỳ (Active)</div>
+              <div class="stat-label">Chuỗi Định kỳ</div>
               <div class="stat-value" id="sa-recurring-count">0</div>
             </a>
           </div>
@@ -285,6 +291,36 @@
         <!-- ========================================================================= -->
         <!-- 4. HỆ THỐNG 6 BIỂU ĐỒ THỐNG KÊ TRỰC QUAN BẰNG CHART.JS (DỮ LIỆU THẬT)     -->
         <!-- ========================================================================= -->
+        <!-- ========================================================================= -->
+        <!-- 3B. BẢN ĐỒ TẢI CÔNG VIỆC (WORKLOAD HEATMAP), VẮNG MẶT & THÔNG BÁO KHẨN    -->
+        <!-- ========================================================================= -->
+        <div class="form-grid" style="margin-bottom:20px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="card-title">🔥 Bản đồ Tải công việc (Workload Heatmap)</div>
+                <small style="color:var(--slate-500);">Xếp hạng tải việc đang mở để điều phối hợp lý, tránh dồn việc</small>
+              </div>
+              <span id="hm-overload-badge" class="status-badge status-ACTIVE">Ổn định</span>
+            </div>
+            <div id="box-workload-heatmap" style="max-height:320px;overflow:auto;"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="card-title">🚨 Thông báo khẩn &amp; 🗓️ Lịch công tác / Vắng mặt</div>
+                <small style="color:var(--slate-500);">Điểm danh xác nhận qua Zalo Bot &amp; nhân sự đang công tác/nghỉ phép</small>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="DashboardController.openUrgentModal()">🚨 Mở Điểm danh</button>
+            </div>
+            <div id="box-urgent-and-absences" style="max-height:320px;overflow:auto;"></div>
+          </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 4. HỆ THỐNG 6 BIỂU ĐỒ THỐNG KÊ TRỰC QUAN BẰNG CHART.JS (DỮ LIỆU THẬT)     -->
+        <!-- ========================================================================= -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">📊 Biểu đồ Phân tích & Thống kê Thực tế</div>
@@ -361,28 +397,67 @@
           <div class="form-group">
             <label class="form-label">Định dạng tệp xuất ra *</label>
             <select id="exp-format" class="form-control">
-              <option value="EXCEL">📊 Microsoft Excel (.xlsx)</option>
               <option value="PDF">📄 Tài liệu PDF chuẩn in ấn (.pdf)</option>
+              <option value="EXCEL">📊 Microsoft Excel (.xlsx)</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Phạm vi Bộ phận / Đơn vị</label>
-            <select id="exp-group-id" class="form-control">
-              <option value="ALL">Toàn bộ đơn vị / bộ phận</option>
+            <label class="form-label">Sắp xếp / Nhóm hiển thị</label>
+            <select id="exp-sort-by" class="form-control">
+              <option value="NEWEST">🕒 Mới tạo nhất lên đầu</option>
+              <option value="ASSIGNEE">👤 Gom theo người thực hiện (A → Z)</option>
+              <option value="GROUP">🏢 Gom theo bộ phận / đơn vị</option>
+              <option value="DUE_ASC">📅 Theo thời hạn hoàn thành</option>
+              <option value="PROGRESS_DESC">📈 Theo tiến độ (% cao → thấp)</option>
+              <option value="STATUS">🏷️ Theo trạng thái (Quá hạn → Xong)</option>
             </select>
           </div>
         </div>
 
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">Kỳ báo cáo Tháng (YYYY-MM)</label>
-            <input type="month" id="exp-month" class="form-control">
+            <label class="form-label">Phạm vi Bộ phận / Đơn vị</label>
+            <select id="exp-group-id" class="form-control">
+              <option value="ALL">Toàn bộ đơn vị / bộ phận</option>
+            </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Kỳ báo cáo Năm (YYYY)</label>
-            <input type="number" id="exp-year" class="form-control" value="2026" min="2024" max="2035">
+            <label class="form-label">Lọc theo Người thực hiện</label>
+            <select id="exp-assignee-id" class="form-control">
+              <option value="ALL">Tất cả cán bộ</option>
+            </select>
           </div>
         </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Lọc theo Trạng thái / Tiến độ</label>
+            <select id="exp-status" class="form-control">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="OPEN">Chưa hoàn thành (Đang mở)</option>
+              <option value="COMPLETED">Đã hoàn thành (100%)</option>
+              <option value="IN_PROGRESS">Đang thực hiện</option>
+              <option value="WAITING_CONFIRM">Chờ xác nhận</option>
+              <option value="OVERDUE">Quá hạn</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tháng theo hạn việc / kỳ chấm điểm</label>
+            <input type="month" id="exp-month" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Từ ngày (tùy chọn — bỏ trống nếu xuất cả tháng)</label>
+            <input type="date" id="exp-date-from" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Đến ngày (tùy chọn)</label>
+            <input type="date" id="exp-date-to" class="form-control">
+          </div>
+        </div>
+        <input type="hidden" id="exp-year" value="2026">
 
         <div id="exp-result-box"></div>
 
@@ -394,11 +469,63 @@
     </div>
   </div>
 
-  <script src="./assets/js/api.js?v=20261209"></script>
+  <!-- MODAL THÔNG BÁO KHẨN & ĐIỂM DANH XÁC NHẬN ZALO BOT -->
+  <div class="modal-backdrop" id="modal-urgent-broadcast">
+    <div class="modal-box" style="max-width:720px;">
+      <div class="card-header">
+        <div class="card-title">🚨 Thông báo Khẩn &amp; Điểm danh Xác nhận (Zalo Bot)</div>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-urgent-broadcast').classList.remove('open')">✕</button>
+      </div>
+      <div id="urgent-compose-wrap" style="display:none;margin-bottom:16px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;">
+        <div style="font-weight:700;color:#991b1b;margin-bottom:8px;">📢 Phát Thông báo Khẩn mới tới toàn đơn vị / bộ phận</div>
+        <form id="form-urgent-broadcast">
+          <div class="form-grid" style="grid-template-columns:2fr 1fr;margin-bottom:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Tiêu đề khẩn *</label>
+              <input type="text" id="urg-title" class="form-control" value="THÔNG BÁO KHẨN TỪ CHỈ HUY" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Phạm vi gửi</label>
+              <select id="urg-group-id" class="form-control"><option value="ALL">Toàn đơn vị</option></select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label">Nội dung thông báo khẩn *</label>
+            <textarea id="urg-content" class="form-control" rows="2" placeholder="VD: 14h00 hôm nay họp giao ban đột xuất tại Hội trường..." required></textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="submit" id="btn-send-urgent" class="btn btn-danger btn-sm">🚨 Phát Thông báo Khẩn qua Zalo Bot</button>
+          </div>
+        </form>
+      </div>
+      <div id="urgent-list-container" style="max-height:380px;overflow:auto;"></div>
+    </div>
+  </div>
+
+  <!-- OVERLAY MÀN HÌNH TV GIAO BAN (KIOSK MODE TỰ LÀM MỚI 60 GIÂY) -->
+  <div id="tv-kiosk-overlay" style="display:none;position:fixed;inset:0;z-index:9999;background:#0b172a;color:#f8fafc;overflow:auto;padding:22px 26px;font-family:inherit;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e3a5f;padding-bottom:14px;margin-bottom:18px;">
+      <div>
+        <div style="font-size:24px;font-weight:800;letter-spacing:.3px;color:#38bdf8;">📺 BẢNG ĐIỀU HÀNH GIAO BAN TRỰC QUAN — QLCV &amp; KPI</div>
+        <div style="font-size:13.5px;color:#94a3b8;" id="tv-kiosk-subtitle">Tự động cập nhật dữ liệu mỗi 60 giây</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="text-align:right;">
+          <div id="tv-kiosk-clock" style="font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">--:--:--</div>
+          <div id="tv-kiosk-date" style="font-size:12.5px;color:#94a3b8;">--/--/----</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="color:#fff;border-color:#475569;background:#1e293b;" onclick="DashboardController.refreshDashboard()">🔄 Làm mới</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="DashboardController.closeTvKiosk()">✕ Thoát TV Mode</button>
+      </div>
+    </div>
+    <div id="tv-kiosk-body"></div>
+  </div>
+
+  <script src="./assets/js/api.js?v=20261210"></script>
   <script src="./assets/js/app.js?v=20261209"></script>
   <script src="./assets/js/tasks.js?v=20261208"></script>
   <script src="./assets/js/directive-advisor.js?v=20261208"></script>
-  <script src="./assets/js/dashboard.js?v=20261209"></script>
+  <script src="./assets/js/dashboard.js?v=20261211"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const user = await App.initProtectedPage('dashboard', 'Tổng quan');
